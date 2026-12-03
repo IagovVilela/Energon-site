@@ -41,9 +41,9 @@ Seja um sistema de gestão personalizado ou site institucional.`,
       email: 'iagovventura@gmail.com',
       phone: '(12) 99637-3335',
       location: 'São Paulo, SP - Remoto Global',
-      githubUrl: 'https://github.com/seuusuario',
+      githubUrl: 'https://github.com/IagovVilela',
       linkedinUrl: 'https://www.linkedin.com/in/iago-vilela-2a9584272',
-      instagramUrl: 'https://instagram.com/seuusuario',
+      instagramUrl: 'https://instagram.com/energontech',
       updatedAt: new Date('2026-01-21T02:17:34.310Z')
     }
   });

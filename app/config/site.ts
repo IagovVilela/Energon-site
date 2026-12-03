@@ -27,9 +27,9 @@ export const siteConfig = {
         whatsapp: "5512996373335", // Apenas números para links
         location: "São Paulo, SP - Remoto Global",
         social: {
-            github: "https://github.com/seuusuario",
+            github: "https://github.com/IagovVilela",
             linkedin: "https://www.linkedin.com/in/iago-vilela-2a9584272?utm_source=share&utm_campaign=share_via&utm_content=profile&utm_medium=android_app",
-            instagram: "https://instagram.com/seuusuario"
+            instagram: "https://instagram.com/energontech"
         }
     },
 
