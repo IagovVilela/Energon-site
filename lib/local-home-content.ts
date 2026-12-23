@@ -1,6 +1,11 @@
 import { existsSync } from "node:fs";
+import { createRequire } from "node:module";
 import { join } from "node:path";
-import { DatabaseSync } from "node:sqlite";
+import type { DatabaseSync as DatabaseSyncType } from "node:sqlite";
+
+// Node 18, used by the production build, does not ship node:sqlite.
+// Load it only for the local development fallback, after the production check.
+const requireSqlite = createRequire(join(process.cwd(), "package.json"));
 
 export type HomeSiteConfig = {
   heroDescription?: string;
@@ -51,6 +56,7 @@ export function readLocalHomeContent(): { config: HomeSiteConfig | null; project
   const dbPath = join(process.cwd(), "prisma", "dev.db");
   if (!existsSync(dbPath)) return null;
 
+  const { DatabaseSync } = requireSqlite("node:sqlite") as { DatabaseSync: typeof DatabaseSyncType };
   const db = new DatabaseSync(dbPath, { readOnly: true });
 
   try {
