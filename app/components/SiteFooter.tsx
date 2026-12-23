@@ -1,9 +1,14 @@
 "use client";
 
+import { useEffect, useRef, useState } from "react";
+import { useReducedMotion } from "framer-motion";
+import { useScrollClock } from "@/app/hooks/useScrollClock";
 import Link from "next/link";
 import { Github, Linkedin, Instagram } from "lucide-react";
 import { useLanguage } from "@/app/contexts/LanguageContext";
-import { Marquee } from "@/components/magicui/marquee";
+import { siteConfig } from "@/app/config/site";
+import { publicSocialUrl, whatsappHref } from "@/lib/contact-links";
+import { SERVICE_HREF } from "@/lib/environments";
 
 interface SiteFooterProps {
   config?: {
@@ -17,70 +22,72 @@ interface SiteFooterProps {
 export function SiteFooter({ config }: SiteFooterProps) {
   const { t } = useLanguage();
   const year = new Date().getFullYear();
+  const markRef = useRef<HTMLDivElement>(null);
+  const reduce = useReducedMotion();
+  const [rise, setRise] = useState(1);
+
+  const email = config?.email || siteConfig.personal.email;
 
   const socials = [
-    { href: config?.githubUrl, icon: Github, label: "GitHub" },
-    { href: config?.linkedinUrl, icon: Linkedin, label: "LinkedIn" },
-    { href: config?.instagramUrl, icon: Instagram, label: "Instagram" },
+    { href: publicSocialUrl(config?.githubUrl, siteConfig.personal.social.github), icon: Github, label: "GitHub" },
+    { href: config?.linkedinUrl || siteConfig.personal.social.linkedin, icon: Linkedin, label: "LinkedIn" },
+    { href: publicSocialUrl(config?.instagramUrl, siteConfig.personal.social.instagram), icon: Instagram, label: "Instagram" },
   ].filter((s) => s.href);
 
-  const marqueeKeys = [
-    "footer.marquee1",
-    "footer.marquee2",
-    "footer.marquee3",
-    "footer.marquee4",
-    "footer.marquee5",
-    "footer.marquee6",
-    "footer.marquee7",
-  ] as const;
+  useEffect(() => {
+    if (!reduce) setRise(0);
+  }, [reduce]);
+
+  useScrollClock(() => {
+    if (reduce) {
+      setRise(1);
+      return;
+    }
+    const mark = markRef.current;
+    if (!mark) return;
+    const rect = mark.getBoundingClientRect();
+    const next = Math.min(1, Math.max(0, (window.innerHeight - rect.top) / Math.max(1, rect.height)));
+    setRise((current) => (Math.abs(current - next) < 0.002 ? current : next));
+  });
 
   return (
-    <footer className="border-t border-border bg-background">
-      <div className="border-b border-border/50 py-6 overflow-hidden">
-        <Marquee pauseOnHover className="[--duration:30s]">
-          {marqueeKeys.map((key) => (
-            <span
-              key={key}
-              className="mx-4 sm:mx-8 font-display text-2xl sm:text-4xl md:text-6xl text-foreground/10 uppercase tracking-tighter whitespace-nowrap"
-            >
-              {t(key)}
-            </span>
-          ))}
-        </Marquee>
-      </div>
-
-      <div className="container py-10 sm:py-16">
-        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-10 sm:gap-12">
+    <footer className="relative z-10 -mt-px overflow-hidden bg-[#0b1220] text-[#e8edf5]">
+      <div className="container max-w-[1200px] py-16 sm:py-20">
+        <div className="grid grid-cols-1 gap-10 sm:grid-cols-2 lg:grid-cols-4">
           <div>
-            <div className="flex items-center gap-2 mb-4">
-              <span className="w-8 h-8 bg-primary text-primary-foreground font-display font-bold text-sm flex items-center justify-center">
-                E
-              </span>
-              <span className="font-display font-bold text-xl">ENERGON</span>
-            </div>
-            <p className="text-muted-foreground text-sm max-w-xs leading-relaxed">
-              {t("footer.tagline")}
-            </p>
+            <p className="mb-3 text-[22px] font-medium tracking-tight">Energon</p>
+            <p className="max-w-xs text-[15px] font-light leading-relaxed text-[#94a7c4]">{t("footer.tagline")}</p>
           </div>
 
           <div>
-            <p className="editorial-label mb-4">{t("footer.navigation")}</p>
-            <nav className="flex flex-col gap-2 text-sm">
-              <a href="#sobre" className="hover:text-primary transition-colors">{t("nav.about")}</a>
-              <a href="#servicos" className="hover:text-primary transition-colors">{t("nav.services")}</a>
-              <a href="#portfolio" className="hover:text-primary transition-colors">{t("nav.portfolio")}</a>
-              <a href="#contato" className="hover:text-primary transition-colors">{t("nav.contact")}</a>
+            <p className="mb-4 text-[14px] text-[#94a7c4]">{t("nav.services")}</p>
+            <nav className="flex flex-col gap-2 text-[15px]">
+              <a href={SERVICE_HREF.barber} className="w-fit hover:underline">{t("house.barber.title")}</a>
+              <a href={SERVICE_HREF.clinic} className="w-fit hover:underline">{t("house.clinic.title")}</a>
+              <a href={SERVICE_HREF.pages} className="w-fit hover:underline">{t("house.pages.title")}</a>
+              <a href={SERVICE_HREF.learn} className="w-fit hover:underline">{t("house.learn.title")}</a>
+              <a href={SERVICE_HREF.custom} className="w-fit hover:underline">{t("house.custom.title")}</a>
             </nav>
           </div>
 
           <div>
-            <p className="editorial-label mb-4">{t("footer.connect")}</p>
-            {config?.email && (
-              <a href={`mailto:${config.email}`} className="block text-sm mb-4 hover:text-primary transition-colors">
-                {config.email}
-              </a>
-            )}
-            <div className="flex gap-4">
+            <p className="mb-4 text-[14px] text-[#94a7c4]">{t("nav.portfolio")}</p>
+            <nav className="flex flex-col gap-2 text-[15px]">
+              <a href="/#portfolio" className="w-fit hover:underline">{t("nav.portfolio")}</a>
+              <a href="/#processo" className="w-fit hover:underline">{t("nav.process")}</a>
+              <a href="/#faq" className="w-fit hover:underline">{t("faq.title")}</a>
+            </nav>
+          </div>
+
+          <div>
+            <p className="mb-4 text-[14px] text-[#94a7c4]">{t("nav.contact")}</p>
+            <a href={`mailto:${email}`} className="mb-2 block text-[15px] hover:underline">
+              {email}
+            </a>
+            <a href={whatsappHref()} className="mb-4 block text-[15px] hover:underline">
+              {siteConfig.personal.phone}
+            </a>
+            <div className="flex gap-3">
               {socials.map(({ href, icon: Icon, label }) => (
                 <a
                   key={label}
@@ -88,21 +95,43 @@ export function SiteFooter({ config }: SiteFooterProps) {
                   target="_blank"
                   rel="noopener noreferrer"
                   aria-label={label}
-                  className="text-muted-foreground hover:text-primary transition-colors"
+                  className="grid h-11 w-11 place-items-center rounded-full bg-white text-[var(--ink)]"
                 >
-                  <Icon className="w-5 h-5" />
+                  <Icon className="h-4 w-4" strokeWidth={1.75} />
                 </a>
               ))}
             </div>
           </div>
         </div>
 
-        <div className="mt-16 pt-8 border-t border-border flex flex-col sm:flex-row justify-between gap-4 text-xs text-muted-foreground">
+        <div className="mt-12 flex flex-col justify-between gap-4 border-t border-white/10 pt-6 text-[14px] text-[#94a7c4] sm:flex-row">
           <p>© {year} Energon. {t("footer.rights")}</p>
-          <Link href="/admin/login" className="hover:text-foreground transition-colors opacity-50 hover:opacity-100">
-            {t("footer.admin")}
-          </Link>
+          <div className="flex items-center gap-4">
+            <a href="#conteudo" className="rounded-full bg-white px-4 py-2 text-[var(--ink)]">
+              {t("footer.top")}
+            </a>
+            <Link href="/admin/login" className="hover:text-white">
+              {t("footer.admin")}
+            </Link>
+          </div>
         </div>
+      </div>
+
+      <div ref={markRef} className="footer-mark-mask relative flex h-[clamp(9.5rem,22vw,14.5rem)] items-end overflow-hidden px-4">
+        <div
+          className="footer-arc pointer-events-none absolute inset-x-[-10%] bottom-[-28%] h-[150%]"
+          style={{
+            transform: `translateY(${(1 - rise) * 78}%)`,
+            opacity: 0.2 + rise * 0.8,
+          }}
+          aria-hidden
+        />
+        <p
+          className="footer-wordmark relative z-10 w-full text-center font-display text-[clamp(8.4rem,21vw,14.5rem)] font-medium leading-[0.82] tracking-tight"
+          style={{ transform: `translateY(${(1 - rise) * 108}%)` }}
+        >
+          energon
+        </p>
       </div>
     </footer>
   );

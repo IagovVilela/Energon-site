@@ -1,12 +1,12 @@
 "use client";
 
-import { motion } from "framer-motion";
-import { CheckCircle2, Rocket, Shield, Zap } from "lucide-react";
 import { useLanguage } from "@/app/contexts/LanguageContext";
 import { SectionTransition } from "@/app/components/animations/SectionTransition";
-import { NumberTicker } from "@/components/magicui/number-ticker";
-import { AboutBrandPanel } from "./AboutBrandPanel";
-import { SectionHeader, SectionShell } from "@/app/components/layout/SectionShell";
+import Image from "next/image";
+import { motion, useReducedMotion } from "framer-motion";
+import { SectionShell } from "@/app/components/layout/SectionShell";
+import { Brush } from "@/app/components/Brush";
+import { Check } from "lucide-react";
 
 interface AboutConfig {
   aboutTitle?: string;
@@ -15,17 +15,12 @@ interface AboutConfig {
 
 export function AboutSection({ config }: { config?: AboutConfig | null }) {
   const { t } = useLanguage();
-
-  const stats = [
-    { value: 100, suffix: "%", label: t("about.results.clients") },
-    { value: 50, prefix: "+", label: t("about.results.projects") },
-    { value: 24, suffix: "h", label: t("about.results.support") },
-  ];
+  const reduce = useReducedMotion();
 
   const differentiators = [
-    { icon: Zap, title: t("diff.item1.title"), desc: t("diff.item1.desc") },
-    { icon: Shield, title: t("diff.item2.title"), desc: t("diff.item2.desc") },
-    { icon: Rocket, title: t("diff.item3.title"), desc: t("diff.item3.desc") },
+    { title: t("diff.item1.title"), desc: t("diff.item1.desc") },
+    { title: t("diff.item2.title"), desc: t("diff.item2.desc") },
+    { title: t("diff.item3.title"), desc: t("diff.item3.desc") },
   ];
 
   const whatYouGet = [
@@ -39,97 +34,88 @@ export function AboutSection({ config }: { config?: AboutConfig | null }) {
 
   return (
     <SectionTransition variant="none">
-      <SectionShell id="sobre" tone="muted" labelledBy="sobre-heading">
-        <SectionHeader
-          index="01"
-          label={t("nav.about")}
-          title={
-            <span id="sobre-heading">
-              {config?.aboutTitle || t("about.header.title")}{" "}
-              <span className="text-primary">{t("about.header.highlight")}</span>
-            </span>
-          }
-          subtitle={config?.aboutDescription || t("about.header.subtitle")}
-          className="max-w-none"
-        />
-
-        <div className="grid lg:grid-cols-12 gap-10 sm:gap-12 lg:gap-16 xl:gap-24 items-start">
-          <div className="lg:col-span-5 min-w-0">
-            <div className="lg:sticky lg:top-24 xl:top-28 flex flex-col">
-              <div className="grid grid-cols-3 gap-3 sm:gap-6 mb-8 sm:mb-10 pb-8 sm:pb-10 border-b border-border section-inset">
-                {stats.map((stat) => (
-                  <div key={stat.label} className="min-w-0">
-                    <p className="font-display text-2xl sm:text-3xl md:text-4xl text-primary">
-                      {stat.prefix}
-                      <NumberTicker value={stat.value} />
-                      {stat.suffix}
-                    </p>
-                    <p className="text-[10px] sm:text-xs text-muted-foreground mt-1 leading-snug">
-                      {stat.label}
-                    </p>
-                  </div>
-                ))}
-              </div>
-
-              <AboutBrandPanel />
+      <SectionShell id="sobre" tone="default" labelledBy="sobre-heading">
+        <div className="grid items-center gap-12 lg:grid-cols-12 lg:gap-16">
+          <motion.figure
+            className="relative z-0 min-w-0 overflow-hidden lg:col-span-5"
+            initial={reduce ? false : { opacity: 0 }}
+            whileInView={{ opacity: 1 }}
+            viewport={{ once: true, amount: 0.4 }}
+            transition={{ duration: 0.8, ease: [0.22, 1, 0.36, 1] }}
+          >
+            <div className="relative aspect-[3/4] overflow-hidden rounded-[40px] shadow-[0_24px_50px_-32px_rgba(37,99,235,0.35)]">
+              <Image
+                src="/images/energon/fotos/iago.jpg"
+                alt="Iago Vilela"
+                fill
+                className="object-cover"
+                sizes="(min-width: 1024px) 32vw, 90vw"
+              />
             </div>
+            <figcaption className="mt-4 text-[14px] text-[var(--ink-soft)]">{t("about.brand.tagline")}</figcaption>
+          </motion.figure>
+          <div className="relative z-10 min-w-0 lg:col-span-7">
+            <h2 id="sobre-heading" className="headline-lg max-w-[16ch] sm:max-w-none">
+              {config?.aboutTitle ? (
+                config.aboutTitle
+              ) : (
+                <>
+                  {t("about.header.title")}{" "}
+                  <Brush>{t("about.header.highlight")}</Brush>
+                </>
+              )}
+            </h2>
+            <p className="mt-6 max-w-xl text-[18px] font-light leading-[1.5] text-[var(--copy)]">
+              {config?.aboutDescription || t("about.header.subtitle")}
+            </p>
           </div>
+        </div>
 
-          <div className="lg:col-span-7 space-y-10 sm:space-y-12 min-w-0">
-            <div className="section-inset">
-              <p className="editorial-label mb-6 sm:mb-8">{t("about.whatYouGet.title")}</p>
-              <div className="grid sm:grid-cols-2 gap-4">
-                {whatYouGet.map((item, i) => (
-                  <div
-                    key={i}
-                    className="flex items-start gap-3 p-4 border border-border/60 bg-background/50 hover:border-primary/40 transition-colors"
-                  >
-                    <CheckCircle2 className="w-4 h-4 text-primary mt-0.5 shrink-0" />
-                    <span className="text-sm">{item}</span>
+        <div className="mt-20 grid items-start gap-12 lg:grid-cols-12 lg:gap-16">
+          <div className="lg:col-span-5">
+            <Image
+              src="/brand/energon-e-halftone.webp"
+              alt="Símbolo E da Energon em meio-tom"
+              width={1600}
+              height={1600}
+              className="h-auto w-full max-w-[22rem] object-contain"
+            />
+            <p className="mt-4 text-[14px] text-[var(--ink-soft)]">{t("about.brand.since")}</p>
+          </div>
+          <div className="space-y-16 lg:col-span-7">
+            <div>
+              <h3 className="mb-6 text-[28px] font-normal text-[var(--ink)] lg:text-[32px]">{t("about.whatYouGet.title")}</h3>
+              <ul className="divide-y divide-[var(--ink)]/10 border-y border-[var(--ink)]/10">
+                {whatYouGet.map((item) => (
+                  <li key={item} className="flex items-start gap-3 py-4 text-[17px] leading-[1.5] text-[var(--copy)]">
+                    <Check className="mt-1 h-4 w-4 shrink-0 text-[#2563eb]" strokeWidth={1.75} aria-hidden />
+                    {item}
+                  </li>
+                ))}
+              </ul>
+            </div>
+
+            <div>
+              <h3 className="mb-6 text-[28px] font-normal text-[var(--ink)] lg:text-[32px]">
+                {t("diff.title")} {t("diff.highlight")}
+              </h3>
+              <div className="divide-y divide-[var(--ink)]/10 border-y border-[var(--ink)]/10">
+                {differentiators.map((item) => (
+                  <div key={item.title} className="grid gap-2 py-6">
+                    <h4 className="text-[22px] font-medium text-[var(--ink)]">{item.title}</h4>
+                    <p className="text-[17px] leading-[1.5] text-[var(--ink-soft)]">{item.desc}</p>
                   </div>
                 ))}
               </div>
             </div>
 
-            <div className="section-inset">
-              <p className="editorial-label mb-6 sm:mb-8">
-                {t("diff.title")} <span className="text-primary">{t("diff.highlight")}</span>
-              </p>
-              <div className="space-y-0 divide-y divide-border border-y border-border">
-                {differentiators.map((item, i) => (
-                  <div key={item.title} className="py-6 sm:py-8 group">
-                    <div className="flex items-start gap-4 sm:gap-6">
-                      <span className="font-display text-3xl sm:text-4xl text-foreground/20 group-hover:text-primary transition-colors shrink-0">
-                        0{i + 1}
-                      </span>
-                      <div className="min-w-0">
-                        <div className="flex items-center gap-3 mb-2">
-                          <item.icon className="w-4 h-4 text-primary shrink-0" />
-                          <h3 className="font-display text-lg sm:text-xl">{item.title}</h3>
-                        </div>
-                        <p className="text-muted-foreground text-sm leading-relaxed">{item.desc}</p>
-                      </div>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </div>
-
-            <motion.div
-              initial={{ opacity: 0 }}
-              whileInView={{ opacity: 1 }}
-              viewport={{ once: true }}
-              className="p-5 sm:p-8 border border-primary/30 bg-primary/5"
-            >
-              <h4 className="font-display text-xl sm:text-2xl mb-2">{t("about.cta.title")}</h4>
-              <p className="text-muted-foreground text-sm sm:text-base mb-6">{t("about.cta.subtitle")}</p>
-              <a
-                href="#contato"
-                className="inline-flex w-full sm:w-auto items-center justify-center gap-2 px-6 py-3 bg-primary text-primary-foreground font-semibold hover:opacity-90 transition-opacity text-sm sm:text-base"
-              >
+            <div>
+              <h3 className="mb-2 text-[28px] font-normal text-[var(--ink)]">{t("about.cta.title")}</h3>
+              <p className="mb-6 max-w-xl text-[17px] leading-[1.5] text-[var(--ink-soft)]">{t("about.cta.subtitle")}</p>
+              <a href="#contato" className="site-cta">
                 {t("about.cta.button")}
               </a>
-            </motion.div>
+            </div>
           </div>
         </div>
       </SectionShell>

@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 800" role="img" aria-label="Ilustração de clínica e consultas">
+  <rect width="1280" height="800" fill="#E8F7FB"/>
+  <rect x="36" y="36" width="1208" height="728" rx="40" fill="#FFFFFF"/>
+  <rect x="36" y="36" width="1208" height="132" rx="40" fill="#0B1220"/>
+  <rect x="36" y="120" width="1208" height="48" fill="#0B1220"/>
+  <circle cx="112" cy="102" r="28" fill="#22D3EE"/>
+  <text x="164" y="118" fill="#FFFFFF" font-family="Segoe UI, Arial, sans-serif" font-size="64" font-weight="700">Consultas</text>
+  <rect x="78" y="208" width="150" height="150" rx="28" fill="#22D3EE"/>
+  <rect x="252" y="208" width="150" height="150" rx="28" fill="#2563EB"/>
+  <rect x="426" y="208" width="150" height="150" rx="28" fill="#7C3AED"/>
+  <rect x="600" y="208" width="150" height="150" rx="28" fill="#E8F7FB"/>
+  <rect x="78" y="382" width="150" height="150" rx="28" fill="#E8F7FB"/>
+  <rect x="252" y="382" width="150" height="150" rx="28" fill="#22D3EE"/>
+  <rect x="426" y="382" width="150" height="150" rx="28" fill="#FFFFFF" stroke="#C7D5E8" stroke-width="6"/>
+  <rect x="600" y="382" width="150" height="150" rx="28" fill="#2563EB"/>
+  <rect x="78" y="560" width="672" height="156" rx="28" fill="#0B1220"/>
+  <rect x="116" y="612" width="280" height="28" rx="14" fill="#22D3EE"/>
+  <rect x="116" y="658" width="200" height="22" rx="11" fill="#E8EDF5"/>
+  <rect x="790" y="208" width="410" height="250" rx="32" fill="#2563EB"/>
+  <circle cx="880" cy="292" r="48" fill="#22D3EE"/>
+  <rect x="952" y="268" width="200" height="28" rx="14" fill="#FFFFFF"/>
+  <rect x="952" y="316" width="150" height="22" rx="11" fill="#E8F7FB"/>
+  <rect x="790" y="486" width="410" height="230" rx="32" fill="#7C3AED"/>
+  <rect x="830" y="546" width="220" height="28" rx="14" fill="#FFFFFF"/>
+  <rect x="830" y="596" width="280" height="22" rx="11" fill="#22D3EE"/>
+</svg>

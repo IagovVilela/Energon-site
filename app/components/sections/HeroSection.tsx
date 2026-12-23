@@ -1,11 +1,11 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect } from "react";
 import Link from "next/link";
-import { motion, useReducedMotion } from "framer-motion";
-import { ArrowDown, ArrowRight } from "lucide-react";
 import { useLanguage } from "@/app/contexts/LanguageContext";
-import { BorderBeam } from "@/components/magicui/border-beam";
+import { HeroField } from "@/app/components/HeroField";
+import { HeroMark } from "@/app/components/HeroMark";
+import { Brush } from "@/app/components/Brush";
 import { HeroProductMockup } from "./HeroProductMockup";
 import type { HeroProject } from "@/lib/hero-projects";
 
@@ -20,86 +20,59 @@ interface HeroSectionProps {
 
 export function HeroSection({ config, projects = [] }: HeroSectionProps) {
   const { t } = useLanguage();
-  const [showScroll, setShowScroll] = useState(true);
-  const prefersReducedMotion = useReducedMotion();
 
   useEffect(() => {
-    window.scrollTo(0, 0);
-    const onScroll = () => setShowScroll(window.scrollY < 80);
-    onScroll();
-    window.addEventListener("scroll", onScroll, { passive: true });
-    return () => window.removeEventListener("scroll", onScroll);
+    document.documentElement.dataset.motion = "ready";
   }, []);
 
-  const fadeIn = prefersReducedMotion
-    ? {}
-    : {
-        initial: { opacity: 0, y: 12 },
-        animate: { opacity: 1, y: 0 },
-        transition: { duration: 0.5, ease: [0.16, 1, 0.3, 1] },
-      };
+  const lines = [t("hero.title.part1"), t("hero.title.part2"), t("hero.title.part3")];
 
   return (
-    <section className="relative bg-background border-b border-border overflow-x-clip isolate">
-      <div
-        className="absolute inset-0 opacity-30 pointer-events-none -z-10"
-        style={{
-          backgroundImage: "url(/grid.svg)",
-          backgroundSize: "40px 40px",
-        }}
-      />
+    <section className="hero-sides relative overflow-x-clip overflow-y-visible">
+      <HeroField />
 
-      <div className="container relative z-10 pt-20 pb-16 sm:pt-24 sm:pb-20 md:pt-28 md:pb-24 max-w-full">
-        <div className="grid lg:grid-cols-2 gap-10 lg:gap-12 xl:gap-16 items-center min-w-0">
-          <motion.div {...fadeIn} className="min-w-0 w-full max-w-3xl lg:max-w-none">
-            <p className="editorial-label mb-3 sm:mb-4">{t("hero.badge")}</p>
+      <div className="relative mx-auto flex min-h-[100svh] max-w-[90rem] flex-col pb-10 pt-24 lg:block lg:h-svh lg:min-h-[40rem] lg:pb-0 lg:pt-0">
+        <div className="relative min-h-[16rem] flex-1 md:min-h-[18rem] lg:absolute lg:inset-x-0 lg:top-[7.25rem] lg:bottom-[14.5rem] lg:min-h-0">
+          <div className="absolute inset-0 grid place-items-center">
+            <HeroMark />
+          </div>
+        </div>
 
-            <h1 className="headline-xl w-full max-w-full mb-4 sm:mb-5 text-foreground break-words [overflow-wrap:anywhere]">
-              {t("hero.title.part1")}{" "}
-              <span className="text-primary">{t("hero.title.part2")}</span>{" "}
-              {t("hero.title.part3")}
-            </h1>
+        <div className="relative z-10 mx-5 mt-2 sm:mx-8 lg:contents">
+          <h1 id="conteudo" className="headline-xl relative z-10 lg:absolute lg:bottom-[2.4rem] lg:left-[4.5rem] lg:max-w-[34rem]">
+            {lines.map((line, index) => (
+              <span key={line} className="mask-line overflow-hidden">
+                <span
+                  className={index === lines.length - 1 ? "mask-rise relative font-bold" : "mask-rise font-normal"}
+                  style={{ animationDelay: `${0.2 + index * 0.1}s` }}
+                >
+                  {index === lines.length - 1 ? <Brush>{line}</Brush> : line}
+                </span>
+              </span>
+            ))}
+          </h1>
 
-            <p className="w-full max-w-full text-base sm:text-lg text-muted-foreground mb-6 sm:mb-8 leading-relaxed break-words [overflow-wrap:anywhere]">
+          <div className="copy-rise relative z-10 mt-5 max-w-[37.5rem] lg:absolute lg:bottom-[2.6rem] lg:right-[6.25rem] lg:mt-0 lg:w-[min(34rem,40vw)]">
+            <p className="text-[clamp(1rem,0.95rem+0.2vw,1.125rem)] font-light leading-[1.5] text-[#0b1220]">
               {config?.heroDescription || t("hero.subtitle")}
             </p>
-
-            <div className="flex flex-col sm:flex-row sm:items-center gap-4 sm:gap-6">
-              <Link
-                href="#contato"
-                className="group relative inline-flex h-12 sm:h-14 w-full sm:w-auto sm:min-w-[12rem] items-center justify-center px-6 sm:px-8 bg-primary text-primary-foreground font-semibold overflow-hidden text-sm sm:text-base"
-              >
-                <BorderBeam size={120} duration={8} />
-                <span className="relative z-10 flex items-center gap-2">
-                  {t("hero.cta")}
-                  <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform shrink-0" />
-                </span>
+            <div className="mt-5 flex flex-wrap items-center gap-4">
+              <Link id="hero-quote" href="#contato" className="site-cta">
+                {t("hero.cta")}
               </Link>
-              <Link
-                href="#portfolio"
-                className="text-sm font-medium text-muted-foreground hover:text-primary transition-colors text-center sm:text-left"
-              >
-                {t("hero.viewProjects")} →
+              <Link href="#portfolio" className="site-link">
+                {t("hero.viewProjects")}
               </Link>
             </div>
-          </motion.div>
-
-          <motion.div
-            {...fadeIn}
-            transition={{ ...fadeIn.transition, delay: 0.15 }}
-            className="hidden lg:block min-w-0 w-full"
-          >
-            <HeroProductMockup projects={projects} compact />
-          </motion.div>
+          </div>
         </div>
+
+        {projects.length > 0 && (
+          <div className="relative z-10 mx-5 mb-6 sm:mx-8 lg:hidden">
+            <HeroProductMockup projects={projects} />
+          </div>
+        )}
       </div>
-
-      {showScroll && (
-        <div className="hidden sm:flex pb-6 justify-center flex-col items-center gap-1 text-muted-foreground pointer-events-none">
-          <span className="editorial-label text-[10px]">{t("hero.scroll")}</span>
-          <ArrowDown className="w-4 h-4 animate-bounce" />
-        </div>
-      )}
     </section>
   );
 }

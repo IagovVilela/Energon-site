@@ -39,7 +39,7 @@ async function main() {
 
 Seja um sistema de gestão personalizado ou site institucional.`,
       email: 'iagovventura@gmail.com',
-      phone: '(12) 99637-3335',
+      phone: '(12) 98700-2929',
       location: 'São Paulo, SP - Remoto Global',
       githubUrl: 'https://github.com/IagovVilela',
       linkedinUrl: 'https://www.linkedin.com/in/iago-vilela-2a9584272',

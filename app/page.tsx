@@ -1,59 +1,78 @@
 import { prisma } from "@/lib/prisma";
+import { readLocalHomeContent, type HomeProject, type HomeSiteConfig } from "@/lib/local-home-content";
 import { HeroSection } from "./components/sections/HeroSection";
-import { HeroShowcaseSection } from "./components/sections/HeroShowcaseSection";
-import { HeroSocialProofSection } from "./components/sections/HeroSocialProofSection";
+import { ProofOrbitSection } from "./components/sections/ProofOrbitSection";
 import { HeroOutcomeBridge } from "./components/sections/HeroOutcomeBridge";
 import { AboutSection } from "./components/sections/AboutSection";
+import { ServiceClusterSection } from "./components/sections/ServiceClusterSection";
+import { ServiceRunway } from "./components/sections/ServiceRunway";
 import { ServicesSection } from "./components/sections/ServicesSection";
 import { PortfolioSection } from "./components/sections/PortfolioSection";
 import { ProcessSection } from "./components/sections/ProcessSection";
+import { HouseServicesSection } from "./components/sections/HouseServicesSection";
+import { FaqSection } from "./components/sections/FaqSection";
 import { CTASection } from "./components/sections/CTASection";
 import { ContactSection } from "./components/sections/ContactSection";
 import { SiteNav } from "./components/SiteNav";
+import { ContactRail } from "./components/ContactRail";
 import { SiteFooter } from "./components/SiteFooter";
+import { ScrollCurve } from "./components/ScrollCurve";
 import { CinematicPage } from "./components/animations/CinematicPage";
 
 export const dynamic = "force-dynamic";
 
 export default async function Home() {
-  let projects: Array<{
-    id: string;
-    title: string;
-    description: string;
-    imageUrl: string | null;
-    videoUrl: string | null;
-    link: string | null;
-    tags: string;
-    category: string;
-    images?: { id: string; url: string }[];
-  }> = [];
-  let config: Awaited<ReturnType<typeof prisma.siteConfig.findUnique>> = null;
+  let projects: HomeProject[] = [];
+  let config: HomeSiteConfig | null = null;
 
   try {
-    [config, projects] = await Promise.all([
+    const [siteConfig, rows] = await Promise.all([
       prisma.siteConfig.findUnique({ where: { id: "config" } }),
       prisma.project.findMany({
         orderBy: { createdAt: "desc" },
         include: { images: true },
       }),
     ]);
+    config = siteConfig;
+    projects = rows.map((project) => ({
+      id: project.id,
+      title: project.title,
+      description: project.description,
+      imageUrl: project.imageUrl,
+      videoUrl: project.videoUrl,
+      link: project.link,
+      tags: project.tags,
+      category: project.category,
+      images: project.images.map((image) => ({ id: image.id, url: image.url })),
+    }));
   } catch (error) {
     console.error("ERRO ao buscar dados do banco:", error);
-    projects = [];
+    const local = readLocalHomeContent();
+    if (local) {
+      config = local.config;
+      projects = local.projects;
+    } else {
+      projects = [];
+    }
   }
 
   return (
-    <main className="min-h-screen bg-background selection:bg-primary/30 selection:text-primary-foreground overflow-x-hidden">
+    <main className="theme-agency light relative min-h-screen bg-[var(--page)] text-foreground selection:bg-[#a5f3fc]/50">
       <CinematicPage>
-        <SiteNav />
+        <SiteNav previewImage={projects.find((project) => project.imageUrl)?.imageUrl} />
+        <ContactRail />
+        <ScrollCurve />
         <HeroSection config={config} projects={projects} />
-        <HeroShowcaseSection projects={projects} />
-        <HeroSocialProofSection />
-        <HeroOutcomeBridge />
+        <ProofOrbitSection />
+        <HouseServicesSection />
+        <ServiceClusterSection />
         <AboutSection config={config} />
-        <ServicesSection />
+        <ServiceRunway />
+        <HeroOutcomeBridge />
         <PortfolioSection initialProjects={projects} />
+        <ServicesSection />
         <ProcessSection />
+        <FaqSection />
         <CTASection />
         <ContactSection config={config} />
         <SiteFooter config={config} />

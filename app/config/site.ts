@@ -23,8 +23,8 @@ export const siteConfig = {
         name: "Energon Tecnologia",
         role: "Desenvolvedor Full Stack ",
         email: "iagovventura@gmail.com",
-        phone: "(12) 99637-3335",
-        whatsapp: "5512996373335", // Apenas números para links
+        phone: "(12) 98700-2929",
+        whatsapp: "5512987002929",
         location: "São Paulo, SP - Remoto Global",
         social: {
             github: "https://github.com/IagovVilela",

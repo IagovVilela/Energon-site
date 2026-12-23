@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 800" role="img" aria-label="Ilustração de loja e comércio">
+  <rect width="1280" height="800" fill="#F5F8FC"/>
+  <rect x="36" y="36" width="1208" height="728" rx="40" fill="#FFFFFF"/>
+  <rect x="36" y="36" width="1208" height="132" rx="40" fill="#0B1220"/>
+  <rect x="36" y="120" width="1208" height="48" fill="#0B1220"/>
+  <rect x="84" y="74" width="56" height="56" rx="16" fill="#22D3EE"/>
+  <text x="164" y="118" fill="#FFFFFF" font-family="Segoe UI, Arial, sans-serif" font-size="64" font-weight="700">Vitrine</text>
+  <rect x="78" y="208" width="250" height="508" rx="32" fill="#0B1220"/>
+  <rect x="114" y="252" width="160" height="28" rx="14" fill="#22D3EE"/>
+  <rect x="114" y="312" width="178" height="150" rx="24" fill="#2563EB"/>
+  <rect x="114" y="490" width="178" height="28" rx="14" fill="#E8EDF5"/>
+  <rect x="114" y="542" width="130" height="22" rx="11" fill="#7C3AED"/>
+  <rect x="114" y="600" width="178" height="72" rx="20" fill="#121A2E"/>
+  <rect x="360" y="208" width="270" height="300" rx="32" fill="#E8F7FB"/>
+  <rect x="392" y="240" width="206" height="150" rx="24" fill="#22D3EE"/>
+  <rect x="392" y="416" width="150" height="28" rx="14" fill="#0B1220"/>
+  <rect x="392" y="458" width="100" height="24" rx="12" fill="#2563EB"/>
+  <rect x="654" y="208" width="270" height="300" rx="32" fill="#F5F8FC" stroke="#C7D5E8" stroke-width="6"/>
+  <rect x="686" y="240" width="206" height="150" rx="24" fill="#7C3AED"/>
+  <rect x="686" y="416" width="150" height="28" rx="14" fill="#0B1220"/>
+  <rect x="686" y="458" width="100" height="24" rx="12" fill="#2563EB"/>
+  <rect x="948" y="208" width="252" height="300" rx="32" fill="#E8F7FB"/>
+  <rect x="978" y="240" width="192" height="150" rx="24" fill="#2563EB"/>
+  <rect x="978" y="416" width="140" height="28" rx="14" fill="#0B1220"/>
+  <rect x="978" y="458" width="96" height="24" rx="12" fill="#22D3EE"/>
+  <rect x="360" y="536" width="840" height="180" rx="32" fill="#2563EB"/>
+  <text x="404" y="620" fill="#FFFFFF" font-family="Segoe UI, Arial, sans-serif" font-size="52" font-weight="700">Caixa do dia</text>
+  <rect x="404" y="648" width="180" height="36" rx="18" fill="#22D3EE"/>
+  <rect x="604" y="648" width="180" height="36" rx="18" fill="#7C3AED"/>
+</svg>

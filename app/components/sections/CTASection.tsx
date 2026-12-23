@@ -1,38 +1,54 @@
 "use client";
 
 import Link from "next/link";
-import { ArrowRight } from "lucide-react";
+import { whatsappHref } from "@/lib/contact-links";
 import { useLanguage } from "@/app/contexts/LanguageContext";
+import { CloseField } from "@/app/components/CloseField";
 import { SectionTransition } from "@/app/components/animations/SectionTransition";
-import { BorderBeam } from "@/components/magicui/border-beam";
+
+function splitCloseTitle(title: string) {
+  const parts = title.trim().split(/\s+/);
+  if (parts.length < 3) return { lead: title, tail: "" };
+  return {
+    lead: parts.slice(0, -2).join(" "),
+    tail: parts.slice(-2).join(" "),
+  };
+}
 
 export function CTASection() {
   const { t } = useLanguage();
+  const title = splitCloseTitle(t("cta.main.title"));
 
   return (
     <SectionTransition variant="none">
-      <section className="section-padding border-t border-border bg-surface-elevated/40 relative overflow-hidden">
-        <div className="container">
-          <div className="relative border border-border bg-background p-6 sm:p-12 md:p-20 lg:p-28 overflow-hidden shadow-sm">
-            <BorderBeam size={250} duration={12} />
-
-            <p className="editorial-label mb-4 sm:mb-8">{t("cta.badge")}</p>
-
-            <h2 className="headline-xl max-w-4xl mb-4 sm:mb-8">
-              {t("cta.main.title")}
-            </h2>
-
-            <p className="text-base sm:text-xl text-muted-foreground max-w-2xl mb-8 sm:mb-12 leading-relaxed">
-              {t("cta.main.subtitle")}
-            </p>
-
-            <Link
-              href="#contato"
-              className="group relative inline-flex h-12 sm:h-16 w-full sm:w-auto items-center justify-center gap-3 px-8 sm:px-10 bg-foreground text-background font-semibold text-base sm:text-lg hover:opacity-90 transition-opacity"
-            >
+      <section id="fechamento" className="close-stage relative z-10 flex min-h-[70svh] items-center overflow-hidden py-16 md:py-24">
+        <CloseField />
+        <div className="container relative z-10 max-w-[920px] text-center">
+          <h2 className="headline-xl mx-auto max-w-[14ch] uppercase text-[var(--ink)] sm:max-w-none">
+            {title.lead}
+            {title.tail ? (
+              <>
+                {" "}
+                <span className="bg-[linear-gradient(135deg,#22d3ee,#2563eb_50%,#7c3aed)] bg-clip-text font-bold text-transparent">{title.tail}</span>
+              </>
+            ) : null}
+          </h2>
+          <p className="mx-auto mt-6 max-w-xl text-[18px] font-light leading-[1.5] text-[var(--copy)]">
+            {t("cta.main.subtitle")}
+          </p>
+          <div className="mt-8 flex flex-wrap justify-center gap-4">
+            <Link href="#contato" className="site-cta">
               {t("cta.main.button")}
-              <ArrowRight className="w-5 h-5 group-hover:translate-x-1 transition-transform" />
             </Link>
+            <a
+              href={whatsappHref()}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="site-link"
+              style={{ background: "var(--page)" }}
+            >
+              {t("cta.whatsapp")}
+            </a>
           </div>
         </div>
       </section>

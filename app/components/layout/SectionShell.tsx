@@ -1,12 +1,13 @@
 import { ReactNode } from "react";
 import { cn } from "@/lib/utils";
+import { Rise } from "@/app/components/animations/Rise";
 
 export type SectionTone = "default" | "muted" | "contrast";
 
 const toneClasses: Record<SectionTone, string> = {
-  default: "bg-background",
-  muted: "bg-surface-elevated/60",
-  contrast: "bg-surface-elevated",
+  default: "bg-transparent",
+  muted: "bg-transparent",
+  contrast: "bg-transparent",
 };
 
 interface SectionShellProps {
@@ -27,24 +28,20 @@ export function SectionShell({
   className,
   containerClassName,
   labelledBy,
-  bordered = true,
 }: SectionShellProps) {
   return (
     <section
       id={id}
       aria-labelledby={labelledBy}
       className={cn(
-        "relative section-padding overflow-x-clip",
-        bordered && "border-t border-border",
+        "relative z-10 section-padding overflow-visible",
         toneClasses[tone],
         className
       )}
     >
-      <div
-        className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-primary/35 to-transparent"
-        aria-hidden
-      />
-      <div className={cn("container relative", containerClassName)}>{children}</div>
+      <div className={cn("container relative z-10 max-w-[1200px]", containerClassName)}>
+        {children}
+      </div>
     </section>
   );
 }
@@ -59,72 +56,44 @@ interface SectionHeaderProps {
 }
 
 export function SectionHeader({
-  index,
-  label,
   title,
   subtitle,
   className,
   align = "left",
+  label,
 }: SectionHeaderProps) {
   if (align === "split") {
     return (
-      <header
-        className={cn(
-          "mb-10 sm:mb-14 md:mb-16 pb-8 sm:pb-10 border-b border-border/80",
-          className
-        )}
-      >
+      <header className={cn("mb-10 sm:mb-14 md:mb-16", className)}>
         <div className="grid lg:grid-cols-12 gap-6 sm:gap-8 lg:gap-12 items-end">
-          <div className="lg:col-span-5 flex items-start gap-4 sm:gap-5 min-w-0">
-            {index && <SectionIndexMark index={index} />}
-            <div className="min-w-0">
-              <p className="editorial-label mb-3 sm:mb-4">{label}</p>
-              <div className="headline-lg">{title}</div>
-            </div>
+          <div className="lg:col-span-5 min-w-0">
+            {label ? <p className="editorial-label mb-4">{label}</p> : null}
+            <Rise>
+              <h2 className="headline-lg">{title}</h2>
+            </Rise>
           </div>
           {subtitle && (
-            <div className="lg:col-span-7 text-muted-foreground text-base sm:text-lg leading-relaxed max-w-xl lg:max-w-none lg:ml-auto">
+            <div className="lg:col-span-7 text-[var(--ink-soft)] text-[17px] leading-[1.47] max-w-xl lg:max-w-none lg:ml-auto">
               {subtitle}
             </div>
           )}
         </div>
-        <div className="mt-6 sm:mt-8 h-0.5 w-10 sm:w-14 bg-primary" aria-hidden />
       </header>
     );
   }
 
   return (
-    <header
-      className={cn(
-        "mb-10 sm:mb-14 md:mb-16 pb-8 sm:pb-10 border-b border-border/80 max-w-3xl",
-        className
-      )}
-    >
-      <div className="flex items-start gap-4 sm:gap-5">
-        {index && <SectionIndexMark index={index} />}
-        <div className="min-w-0 flex-1">
-          <p className="editorial-label mb-3 sm:mb-4">{label}</p>
-          <div className="headline-lg">{title}</div>
-          {subtitle && (
-            <div className="text-muted-foreground text-base sm:text-lg mt-4 leading-relaxed">
-              {subtitle}
-            </div>
-          )}
+    <header className={cn("mb-10 sm:mb-14 md:mb-16 max-w-3xl", className)}>
+      {label ? <p className="editorial-label mb-4">{label}</p> : null}
+      <Rise>
+        <h2 className="headline-lg">{title}</h2>
+      </Rise>
+      {subtitle && (
+        <div className="text-[var(--ink-soft)] text-[17px] mt-4 leading-[1.47]">
+          {subtitle}
         </div>
-      </div>
-      <div className="mt-6 sm:mt-8 h-0.5 w-10 sm:w-14 bg-primary" aria-hidden />
+      )}
     </header>
-  );
-}
-
-function SectionIndexMark({ index }: { index: string }) {
-  return (
-    <span
-      className="font-display text-3xl sm:text-4xl md:text-5xl text-primary/20 tabular-nums leading-none shrink-0 select-none"
-      aria-hidden
-    >
-      {index}
-    </span>
   );
 }
 
@@ -137,12 +106,7 @@ interface SectionBlockProps {
 /** Bordered inner panel to group related content within a section */
 export function SectionBlock({ children, className, title }: SectionBlockProps) {
   return (
-    <div
-      className={cn(
-        "border border-border bg-card/30 p-5 sm:p-6 md:p-8",
-        className
-      )}
-    >
+    <div className={cn("rounded-[28px] bg-white p-7 sm:p-8 md:p-10", className)}>
       {title && <p className="editorial-label mb-4 sm:mb-5">{title}</p>}
       {children}
     </div>

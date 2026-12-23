@@ -4,17 +4,47 @@ import { motion, AnimatePresence } from "framer-motion";
 import {
   ChevronLeft,
   ChevronRight,
-  ArrowRight,
   X,
   ExternalLink,
 } from "lucide-react";
 import Image from "next/image";
+import Link from "next/link";
 import { useState, useEffect } from "react";
 import { useLanguage } from "@/app/contexts/LanguageContext";
 import { SectionTransition } from "@/app/components/animations/SectionTransition";
 import { SectionHeader, SectionShell } from "@/app/components/layout/SectionShell";
-import { BlurFade } from "@/components/magicui/blur-fade";
-import { cn } from "@/lib/utils";
+import { DeviceMockup } from "@/app/components/DeviceMockup";
+import { PORTFOLIO_SHOTS, type ServiceShot } from "@/lib/energon-shots";
+
+function shortCategory(category: string, language: "pt" | "en") {
+  const value = category.toLowerCase();
+  if (value.includes("barber") || value.includes("barbe")) return language === "pt" ? "Barbearias" : "Barbers";
+  if (value.includes("consulta") || value.includes("clinic") || value.includes("médic") || value.includes("medic")) {
+    return language === "pt" ? "Clínicas" : "Clinics";
+  }
+  if (value.includes("avali") || value.includes("review")) return language === "pt" ? "Avaliações" : "Reviews";
+  if (value.includes("aprenda") || value.includes("educa") || value.includes("treino")) {
+    return language === "pt" ? "Educação" : "Education";
+  }
+  if (value.includes("apresent") || value.includes("portf") || value.includes("web") || value.includes("gasto") || value.includes("financ")) {
+    return "Web";
+  }
+  if (value.includes("acompanh") || value.includes("usuario") || value.includes("usuário")) return "Apps";
+  const words = category.replace(/[^\p{L}\p{N}\s]/gu, " ").trim().split(/\s+/).filter(Boolean);
+  const label = words[0] || category;
+  return label.length > 14 ? label.slice(0, 12) : label;
+}
+
+function shotForTitle(title: string): ServiceShot | undefined {
+  const value = title.toLowerCase();
+  if (value.includes("barber")) return PORTFOLIO_SHOTS[0];
+  if (value.includes("consulta") || value.includes("clinic")) return PORTFOLIO_SHOTS[1];
+  if (value.includes("review")) return PORTFOLIO_SHOTS[2];
+  if (value.includes("aprenda") || value.includes("page") || value.includes("enerpage")) return PORTFOLIO_SHOTS[3];
+  if (value.includes("gringo")) return PORTFOLIO_SHOTS[4];
+  if (value.includes("portf")) return PORTFOLIO_SHOTS[5];
+  return undefined;
+}
 
 interface Project {
   id: string;
@@ -42,9 +72,8 @@ function projectDescriptionPreview(description: string, maxLength = 140): string
 }
 
 export function PortfolioSection({ initialProjects = [] }: { initialProjects: Project[] }) {
-  const { t } = useLanguage();
+  const { t, language } = useLanguage();
   const [selectedProject, setSelectedProject] = useState<Project | null>(null);
-  const [filter, setFilter] = useState("All");
   const [currentImageIndex, setCurrentImageIndex] = useState(0);
 
   const getTagsArray = (tags: string | string[]): string[] => {
@@ -52,11 +81,6 @@ export function PortfolioSection({ initialProjects = [] }: { initialProjects: Pr
     if (Array.isArray(tags)) return tags;
     return tags.split(",").map((tag) => tag.trim()).filter((tag) => tag.length > 0);
   };
-
-  const categories = ["All", ...Array.from(new Set(initialProjects.map((p) => p.category)))];
-
-  const filteredProjects =
-    filter === "All" ? initialProjects : initialProjects.filter((p) => p.category === filter);
 
   useEffect(() => {
     const handleEsc = (e: KeyboardEvent) => {
@@ -87,205 +111,173 @@ export function PortfolioSection({ initialProjects = [] }: { initialProjects: Pr
   };
 
   return (
-    <SectionTransition variant="fade">
-      <SectionShell id="portfolio" tone="muted" labelledBy="portfolio-heading">
+    <SectionTransition variant="none">
+      <SectionShell id="portfolio" tone="muted" labelledBy="portfolio-heading" className="overflow-x-visible">
         <SectionHeader
-          index="03"
           align="split"
           label={t("nav.portfolio")}
           title={
             <span id="portfolio-heading">
-              {t("portfolio.title.prefix")}{" "}
-              <span className="text-primary">{t("portfolio.title.highlight")}</span>
+              {t("portfolio.title.prefix")} {t("portfolio.title.highlight")}
             </span>
           }
-          subtitle={t("portfolio.subtitle")}
+          subtitle={initialProjects.length === 0 ? t("portfolio.empty") : t("portfolio.subtitle")}
           className="max-w-none"
         />
 
-        <div className="flex flex-wrap gap-2 mb-8 sm:mb-10 pb-6 border-b border-border/60">
-              {categories.map((cat) => (
-                <button
-                  key={cat}
-                  type="button"
-                  onClick={() => setFilter(cat)}
-                  className={cn(
-                    "px-4 py-2 text-xs font-medium uppercase tracking-wider border transition-colors",
-                    filter === cat
-                      ? "bg-primary text-primary-foreground border-primary"
-                      : "border-border text-muted-foreground hover:border-foreground"
-                  )}
-                >
-                  {cat === "All" ? t("portfolio.filterAll") : cat}
-                </button>
-              ))}
-        </div>
-
-        <div className="grid grid-cols-1 md:grid-cols-12 gap-4 md:gap-6">
-            <AnimatePresence mode="popLayout">
-              {filteredProjects.map((project, index) => {
-                const isFeatured = index === 0;
-                return (
-                  <motion.div
-                    key={project.id}
-                    layout
-                    initial={{ opacity: 0, y: 24 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    exit={{ opacity: 0, scale: 0.98 }}
-                    transition={{ duration: 0.5, delay: index * 0.05 }}
-                    className={cn(
-                      "group relative border border-border overflow-hidden cursor-pointer",
-                      isFeatured ? "md:col-span-7 md:row-span-2 min-h-[260px] sm:min-h-[320px] md:min-h-[400px]" : "md:col-span-5 min-h-[240px] sm:min-h-[280px]"
-                    )}
-                    onClick={() => {
-                      setSelectedProject(project);
-                      setCurrentImageIndex(0);
-                    }}
-                  >
-                    <Image
-                      src={project.imageUrl || "/placeholder-project.jpg"}
-                      alt=""
-                      fill
-                      className="object-cover object-top transition-transform duration-700 group-hover:scale-105"
-                      aria-hidden
-                    />
-                    <div
-                      className="absolute inset-0 bg-gradient-to-t from-background from-35% via-background/75 via-55% to-transparent"
-                      aria-hidden
-                    />
-                    <div
-                      className={cn(
-                        "absolute inset-x-0 bottom-0 z-10 border-t border-border/60",
-                        "bg-background/95 backdrop-blur-md supports-[backdrop-filter]:bg-background/88",
-                        isFeatured ? "p-5 sm:p-6 md:p-8" : "p-4 sm:p-5"
-                      )}
-                    >
-                      <span className="editorial-label text-primary mb-1.5 sm:mb-2 block">
-                        {project.category}
-                      </span>
-                      <h3
-                        className={cn(
-                          "font-display text-foreground leading-tight mb-1.5 sm:mb-2",
-                          isFeatured ? "text-xl sm:text-2xl md:text-3xl" : "text-lg sm:text-xl line-clamp-2"
-                        )}
+        <div
+          className="relative -mx-5 overflow-hidden sm:-mx-8"
+          aria-label={t("portfolio.title.prefix")}
+          onPointerDown={(event) => event.currentTarget.classList.add("is-held")}
+          onPointerUp={(event) => event.currentTarget.classList.remove("is-held")}
+          onPointerCancel={(event) => event.currentTarget.classList.remove("is-held")}
+          onPointerLeave={(event) => event.currentTarget.classList.remove("is-held")}
+        >
+          <div className="project-marquee px-5 sm:px-8">
+            {[0, 1].flatMap((copy) => {
+              const cards =
+                initialProjects.length > 0
+                  ? initialProjects.map((project) => (
+                      <button
+                        key={`${copy}-${project.id}`}
+                        type="button"
+                        className="flex w-[min(82vw,26.5rem)] shrink-0 flex-col overflow-hidden rounded-[24px] bg-white text-left shadow-[0_18px_40px_-28px_rgba(37,99,235,0.32)] transition-transform duration-[250ms] hover:-translate-y-1.5"
+                        onClick={() => {
+                          setSelectedProject(project);
+                          setCurrentImageIndex(0);
+                        }}
+                        aria-hidden={copy === 1}
+                        tabIndex={copy === 1 ? -1 : 0}
                       >
-                        {project.title}
-                      </h3>
-                      <p
-                        className={cn(
-                          "text-sm text-muted-foreground leading-snug",
-                          isFeatured ? "line-clamp-2 max-w-lg" : "line-clamp-1"
-                        )}
+                        <span className="block p-4">
+                          <DeviceMockup
+                            desktop={shotForTitle(project.title)?.desktop || project.imageUrl || project.images?.[0]?.url || PORTFOLIO_SHOTS[0].desktop}
+                            mobile={shotForTitle(project.title)?.mobile}
+                            alt={project.title}
+                            illustration={false}
+                          />
+                        </span>
+                        <span className="flex min-h-[7.5rem] flex-1 items-center justify-between gap-3 px-5 py-4">
+                          <span className="min-w-0">
+                            <span className="block text-[13px] text-[#2563eb]">{shortCategory(project.category, language)}</span>
+                            <span className="mt-1 block break-words font-display text-[26px] leading-[1.2] text-[var(--ink)]">{project.title}</span>
+                          </span>
+                          <span className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-[#e3edfb] text-[var(--ink)]" aria-hidden>
+                            <ChevronRight className="h-5 w-5" strokeWidth={1.75} />
+                          </span>
+                        </span>
+                      </button>
+                    ))
+                  : PORTFOLIO_SHOTS.map((shot) => (
+                      <article
+                        key={`${copy}-${shot.key}`}
+                        className="w-[min(82vw,26.5rem)] shrink-0 rounded-[24px] bg-white p-4 pb-6 shadow-[0_18px_40px_-28px_rgba(37,99,235,0.28)]"
+                        aria-hidden={copy === 1}
                       >
-                        {projectDescriptionPreview(project.description, isFeatured ? 160 : 100)}
-                      </p>
-                      <span className="inline-flex items-center gap-2 mt-3 sm:mt-4 text-sm font-medium text-foreground group-hover:text-primary transition-colors">
-                        {t("portfolio.viewDetails")}
-                        <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
-                      </span>
-                    </div>
-                  </motion.div>
-                );
-              })}
-            </AnimatePresence>
+                        <DeviceMockup desktop={shot.desktop} mobile={shot.mobile} alt={shot.title} />
+                        <p className="mt-5 break-words px-1 font-display text-[24px] leading-[1.2] text-[var(--ink)]">{shot.title}</p>
+                      </article>
+                    ));
+              return cards;
+            })}
           </div>
+        </div>
       </SectionShell>
 
-        <AnimatePresence>
-          {selectedProject && (
-            <div className="fixed inset-0 z-[2000] flex items-stretch sm:items-center justify-center p-0 sm:p-4 md:p-8">
-              <motion.div
-                initial={{ opacity: 0 }}
-                animate={{ opacity: 1 }}
-                exit={{ opacity: 0 }}
+      <AnimatePresence>
+        {selectedProject && (
+          <div className="fixed inset-0 z-[2000] flex items-stretch sm:items-center justify-center p-0 sm:p-6">
+            <motion.div
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              onClick={() => setSelectedProject(null)}
+              className="absolute inset-0 bg-[#0b1220]/55"
+            />
+
+            <motion.div
+              initial={{ opacity: 0, y: 16 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: 16 }}
+              className="relative w-full h-full sm:h-auto sm:max-w-6xl sm:max-h-[90vh] bg-white rounded-none sm:rounded-[28px] overflow-hidden flex flex-col lg:flex-row"
+            >
+              <button
+                type="button"
                 onClick={() => setSelectedProject(null)}
-                className="absolute inset-0 bg-background/95 backdrop-blur-sm"
-              />
-
-              <motion.div
-                initial={{ opacity: 0, y: 24 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, y: 24 }}
-                className="relative w-full h-full sm:h-auto sm:max-w-6xl sm:max-h-[90vh] bg-card border-0 sm:border border-border overflow-hidden flex flex-col lg:flex-row"
+                className="absolute right-4 top-4 z-10 rounded-full bg-[var(--mint)] p-2 transition-colors hover:bg-white"
+                aria-label={t("portfolio.modal.close")}
               >
-                <button
-                  type="button"
-                  onClick={() => setSelectedProject(null)}
-                  className="absolute top-4 right-4 z-10 p-2 bg-background/80 border border-border hover:bg-primary hover:text-primary-foreground transition-colors"
-                  aria-label={t("portfolio.modal.close")}
-                >
-                  <X className="w-5 h-5" />
-                </button>
+                <X className="w-5 h-5" strokeWidth={1.75} />
+              </button>
 
-                <div className="relative w-full lg:w-[58%] h-[38vh] sm:h-[300px] lg:h-auto lg:min-h-[500px] bg-black group shrink-0">
-                  <Image
-                    src={
-                      selectedProject.images?.[currentImageIndex]?.url ||
-                      selectedProject.imageUrl ||
-                      "/placeholder-project.jpg"
-                    }
-                    alt={selectedProject.title}
-                    fill
-                    className="object-contain"
-                  />
-                  {selectedProject.images && selectedProject.images.length > 1 && (
-                    <>
-                      <button
-                        type="button"
-                        onClick={(e) => { e.stopPropagation(); prevImage(); }}
-                        className="absolute left-2 sm:left-4 top-1/2 -translate-y-1/2 p-2 sm:p-3 bg-background/80 border border-border sm:opacity-0 sm:group-hover:opacity-100 transition-opacity"
-                        aria-label="Previous"
-                      >
-                        <ChevronLeft className="w-5 h-5" />
-                      </button>
-                      <button
-                        type="button"
-                        onClick={(e) => { e.stopPropagation(); nextImage(); }}
-                        className="absolute right-2 sm:right-4 top-1/2 -translate-y-1/2 p-2 sm:p-3 bg-background/80 border border-border sm:opacity-0 sm:group-hover:opacity-100 transition-opacity"
-                        aria-label="Next"
-                      >
-                        <ChevronRight className="w-5 h-5" />
-                      </button>
-                    </>
-                  )}
-                </div>
-
-                <div className="w-full lg:w-[42%] overflow-y-auto p-5 sm:p-8 md:p-12 flex-1 min-h-0">
-                  <p className="editorial-label text-primary mb-3 sm:mb-4">{t("portfolio.modal.showcase")}</p>
-                  <h2 className="font-display text-2xl sm:text-3xl md:text-4xl mb-3 sm:mb-4">{selectedProject.title}</h2>
-                  <p className="text-sm sm:text-base text-muted-foreground leading-relaxed mb-6 sm:mb-8 whitespace-pre-line">
-                    {projectDescriptionPreview(selectedProject.description, 2000)}
-                  </p>
-
-                  {selectedProject.link && (
-                    <a
-                      href={selectedProject.link}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="inline-flex items-center gap-2 px-6 py-4 bg-primary text-primary-foreground font-semibold mb-8 hover:opacity-90 transition-opacity"
+              <div className="relative w-full lg:w-[58%] h-[38vh] sm:h-[300px] lg:h-auto lg:min-h-[500px] bg-canvas shrink-0">
+                <Image
+                  src={
+                    selectedProject.images?.[currentImageIndex]?.url ||
+                    selectedProject.imageUrl ||
+                    selectedProject.images?.[0]?.url ||
+                    "/uploads/1768964006383-imagem_2026-01-20_234704440.png"
+                  }
+                  alt={selectedProject.title}
+                  fill
+                  className="object-contain"
+                />
+                {selectedProject.images && selectedProject.images.length > 1 && (
+                  <>
+                    <button
+                      type="button"
+                      onClick={(e) => { e.stopPropagation(); prevImage(); }}
+                      className="absolute left-3 top-1/2 -translate-y-1/2 p-2 rounded-full bg-white"
+                      aria-label="Previous"
                     >
-                      {t("portfolio.modal.liveDemo")}
-                      <ExternalLink className="w-4 h-4" />
-                    </a>
-                  )}
+                      <ChevronLeft className="w-5 h-5" strokeWidth={1.75} />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={(e) => { e.stopPropagation(); nextImage(); }}
+                      className="absolute right-3 top-1/2 -translate-y-1/2 p-2 rounded-full bg-white"
+                      aria-label="Next"
+                    >
+                      <ChevronRight className="w-5 h-5" strokeWidth={1.75} />
+                    </button>
+                  </>
+                )}
+              </div>
 
-                  <BlurFade>
-                    <p className="editorial-label mb-4">{t("portfolio.modal.techStack")}</p>
-                    <div className="flex flex-wrap gap-2 mb-8">
-                      {getTagsArray(selectedProject.tags).map((tag) => (
-                        <span key={tag} className="px-3 py-1.5 text-sm border border-border">
-                          {tag}
-                        </span>
-                      ))}
-                    </div>
-                  </BlurFade>
+              <div className="w-full lg:w-[42%] overflow-y-auto p-6 sm:p-10 flex-1 min-h-0">
+                <p className="mb-3 text-[14px] font-medium text-[#2563eb]">{t("portfolio.modal.showcase")}</p>
+                <h2 className="text-[32px] sm:text-[40px] font-semibold mb-4 leading-[1.14]">{selectedProject.title}</h2>
+                <p className="mb-8 whitespace-pre-line text-[17px] leading-[1.47] text-[var(--ink-soft)]">
+                  {projectDescriptionPreview(selectedProject.description, 2000)}
+                </p>
 
-                  <p className="text-xs text-muted-foreground">{t("portfolio.modal.footer")}</p>
+                {selectedProject.link && (
+                  <a
+                    href={selectedProject.link}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="site-cta mb-8 inline-flex gap-2"
+                  >
+                    {t("portfolio.modal.liveDemo")}
+                    <ExternalLink className="w-4 h-4" strokeWidth={1.75} />
+                  </a>
+                )}
+
+                <p className="mb-3 text-[14px] text-[var(--ink-soft)]">{t("portfolio.modal.techStack")}</p>
+                <div className="flex flex-wrap gap-2 mb-8">
+                  {getTagsArray(selectedProject.tags).map((tag) => (
+                    <span key={tag} className="rounded-full bg-[var(--mint)] px-3 py-1.5 text-[14px] text-[var(--ink)]">
+                      {tag}
+                    </span>
+                  ))}
                 </div>
-              </motion.div>
-            </div>
-          )}
-        </AnimatePresence>
+
+                <p className="text-[14px] text-[var(--ink-soft)]">{t("portfolio.modal.footer")}</p>
+              </div>
+            </motion.div>
+          </div>
+        )}
+      </AnimatePresence>
     </SectionTransition>
   );
 }

@@ -14,7 +14,7 @@ const sizes = {
   lg: { box: "w-24 h-24 sm:w-28 sm:h-28", text: "text-5xl sm:text-6xl", frame: "-inset-4" },
 };
 
-export function BrandMark({ size = "md", className, showFrames = true }: BrandMarkProps) {
+export function BrandMark({ size = "md", className, showFrames = false }: BrandMarkProps) {
   const s = sizes[size];
 
   return (
@@ -27,7 +27,7 @@ export function BrandMark({ size = "md", className, showFrames = true }: BrandMa
       )}
       <div
         className={cn(
-          "relative bg-primary text-primary-foreground flex items-center justify-center shadow-lg shadow-primary/20",
+          "relative flex items-center justify-center rounded-[28px] bg-[var(--ink,#1d1d1f)] text-white",
           s.box
         )}
       >

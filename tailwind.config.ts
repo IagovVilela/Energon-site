@@ -20,13 +20,13 @@ const config: Config = {
         md: "768px",
         lg: "1024px",
         xl: "1280px",
-        "2xl": "1400px",
+        "2xl": "1200px",
       },
     },
     extend: {
       fontFamily: {
-        display: ["var(--font-display)", "system-ui", "sans-serif"],
-        body: ["var(--font-body)", "system-ui", "sans-serif"],
+        display: ["var(--font-display)", "var(--font-inter)", "ui-sans-serif", "system-ui", "sans-serif"],
+        body: ["var(--font-body)", "var(--font-inter)", "ui-sans-serif", "system-ui", "sans-serif"],
       },
       spacing: {
         section: "var(--section-gap)",
@@ -66,11 +66,18 @@ const config: Config = {
         input: "hsl(var(--input))",
         ring: "hsl(var(--ring))",
         "surface-elevated": "hsl(var(--surface-elevated))",
+        canvas: "#f5f5f7",
+        paper: "#ffffff",
+        "electric-blue": "#0071e3",
+        "link-blue": "#0066cc",
+        ember: "#b64400",
       },
       borderRadius: {
         lg: "var(--radius)",
         md: "calc(var(--radius) - 2px)",
         sm: "calc(var(--radius) - 4px)",
+        card: "28px",
+        pill: "980px",
       },
       transitionTimingFunction: {
         cinematic: "cubic-bezier(0.16, 1, 0.3, 1)",

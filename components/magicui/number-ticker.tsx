@@ -25,6 +25,14 @@ export function NumberTicker({
   const isInView = useInView(ref, { once: true, margin: "0px" });
 
   useEffect(() => {
+    if (!ref.current) return;
+    ref.current.textContent = Intl.NumberFormat("en-US", {
+      minimumFractionDigits: decimalPlaces,
+      maximumFractionDigits: decimalPlaces,
+    }).format(direction === "down" ? value : 0);
+  }, [decimalPlaces, direction, value]);
+
+  useEffect(() => {
     if (!isInView) return;
     const timeout = setTimeout(() => motionValue.set(value), delay * 1000);
     return () => clearTimeout(timeout);

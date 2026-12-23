@@ -1,0 +1,156 @@
+"use client";
+
+import { useEffect, useRef, useState } from "react";
+import Image from "next/image";
+import { useReducedMotion } from "framer-motion";
+import { useLanguage } from "@/app/contexts/LanguageContext";
+import { SectionShell } from "@/app/components/layout/SectionShell";
+import { SERVICE_LOGOS } from "@/lib/energon-shots";
+import { SERVICE_HREF } from "@/lib/environments";
+import { SwapFrame } from "@/app/components/SwapFrame";
+import { useScrollClock } from "@/app/hooks/useScrollClock";
+
+const NODES = [
+  { key: "pages", logo: SERVICE_LOGOS.pages, title: "house.pages.title", line: "house.pages.short", glow: "#22d3ee", tone: "light" as const },
+  { key: "barber", logo: SERVICE_LOGOS.barber, title: "house.barber.title", line: "house.barber.short", glow: "#2563eb", tone: "navy" as const },
+  { key: "clinic", logo: SERVICE_LOGOS.clinic, title: "house.clinic.title", line: "house.clinic.short", glow: "#2563eb", tone: "light" as const },
+  { key: "learn", logo: SERVICE_LOGOS.learn, title: "house.learn.title", line: "house.learn.short", glow: "#7c3aed", tone: "light" as const },
+] as const;
+
+export function ServiceClusterSection() {
+  const { t } = useLanguage();
+  const reduce = useReducedMotion();
+  const stageRef = useRef<HTMLDivElement>(null);
+  const angleRef = useRef(-90);
+  const pausedRef = useRef(false);
+  const [active, setActive] = useState<(typeof NODES)[number]["key"] | null>(null);
+  const [entered, setEntered] = useState(false);
+  const current = NODES.find((node) => node.key === active) ?? null;
+
+  useScrollClock(() => {
+    if (entered) return;
+    const section = document.getElementById("ecossistema-servicos");
+    if (!section) return;
+    if (reduce || section.getBoundingClientRect().top <= window.innerHeight * 0.85) setEntered(true);
+  });
+
+  useEffect(() => {
+    pausedRef.current = Boolean(active);
+  }, [active]);
+
+  useEffect(() => {
+    if (reduce) return;
+    let frame = 0;
+    let last = performance.now();
+    let visible = false;
+    const nodes = NODES.map((node) => stageRef.current?.querySelector<HTMLElement>(`[data-cluster="${node.key}"]`) ?? null);
+    const tick = (now: number) => {
+      if (!visible) {
+        frame = 0;
+        return;
+      }
+      const delta = Math.min(48, now - last);
+      last = now;
+      if (!pausedRef.current) angleRef.current += delta * 0.012;
+      const stage = stageRef.current;
+      if (stage) {
+        NODES.forEach((node, index) => {
+          const el = nodes[index];
+          if (!el) return;
+          const angle = ((angleRef.current + index * 90) * Math.PI) / 180;
+          const radius = stage.clientWidth < 640 ? 42 : 40;
+          el.style.left = `${50 + Math.cos(angle) * radius}%`;
+          el.style.top = `${50 + Math.sin(angle) * radius}%`;
+        });
+      }
+      frame = requestAnimationFrame(tick);
+    };
+    const observer = new IntersectionObserver(([entry]) => {
+      visible = entry.isIntersecting;
+      if (visible && !frame) {
+        last = performance.now();
+        frame = requestAnimationFrame(tick);
+      }
+    }, { rootMargin: "120px" });
+    if (stageRef.current) observer.observe(stageRef.current);
+    return () => {
+      observer.disconnect();
+      cancelAnimationFrame(frame);
+    };
+  }, [reduce]);
+
+  return (
+    <SectionShell id="ecossistema-servicos" labelledBy="cluster-heading" className="overflow-visible">
+      <div
+        ref={stageRef}
+        className="relative mx-auto aspect-square w-full max-w-[22.5rem] sm:max-w-[30rem] lg:max-w-[36rem]"
+      >
+        <svg className="pointer-events-none absolute inset-0 h-full w-full" viewBox="0 0 400 400" fill="none" aria-hidden>
+          <circle cx="200" cy="200" r="132" stroke="rgba(37,99,235,0.34)" strokeWidth="1.15" strokeDasharray="3 8" />
+        </svg>
+
+        <div className="pointer-events-none absolute left-1/2 top-1/2 z-10 w-[min(10.5rem,38%)] -translate-x-1/2 -translate-y-1/2 text-center sm:w-[min(13.5rem,42%)]">
+          <h2 id="cluster-heading" className="headline-lg text-[clamp(1.45rem,6vw,2.8rem)]">
+            {t("cluster.title")}
+          </h2>
+          <div className="relative mt-2 min-h-[3.6rem] sm:mt-3 sm:min-h-[3.8rem]">
+            <SwapFrame
+              activeKey={current?.key ?? "hint"}
+              reduce={reduce}
+              items={[
+                { key: "hint", node: <p className="text-[13px] font-light leading-[1.4] text-[var(--copy)] sm:text-[15px] sm:leading-[1.45]">{t("cluster.hint")}</p> },
+                ...NODES.map((node) => ({
+                  key: node.key,
+                  node: (
+                    <p className="text-[13px] font-light leading-[1.4] text-[var(--copy)] sm:text-[15px] sm:leading-[1.45]">
+                      <span className="block font-medium text-[var(--ink)]">{t(node.title)}</span>
+                      <span className="mt-0.5 block">{t(node.line)}</span>
+                    </p>
+                  ),
+                })),
+              ]}
+            />
+          </div>
+        </div>
+
+        {NODES.map((node, index) => {
+          const selected = active === node.key;
+          const angle = ((-90 + index * 90) * Math.PI) / 180;
+          return (
+            <a
+              key={node.key}
+              data-cluster={node.key}
+              href={SERVICE_HREF[node.key]}
+              className={`cluster-node absolute -translate-x-1/2 -translate-y-1/2 ${entered ? "is-in" : ""} ${selected ? "is-active" : ""}`}
+              style={{
+                left: `${50 + Math.cos(angle) * 42}%`,
+                top: `${50 + Math.sin(angle) * 42}%`,
+                transitionDelay: `${index * 70}ms`,
+                zIndex: selected ? 20 : 12,
+              }}
+              onMouseEnter={() => setActive(node.key)}
+              onMouseLeave={() => setActive(null)}
+              onFocus={() => setActive(node.key)}
+              onBlur={() => setActive(null)}
+            >
+              <span
+                className="absolute inset-[-18%] rounded-full opacity-70 blur-xl"
+                style={{ background: selected ? node.glow : "rgba(37,99,235,0.28)" }}
+                aria-hidden
+              />
+              <span
+                className={`relative grid h-[5.6rem] w-[5.6rem] place-items-center overflow-hidden rounded-full border shadow-[0_16px_36px_-22px_rgba(37,99,235,0.45)] transition-transform duration-500 sm:h-[8rem] sm:w-[8rem] ${
+                  node.tone === "navy" ? "border-[#e8edf5] bg-[#0b1220]" : "border-white bg-white"
+                } ${selected ? "scale-110" : "scale-100"}`}
+                style={{ boxShadow: selected ? `0 0 28px ${node.glow}` : undefined }}
+              >
+                <Image src={node.logo} alt={t(node.title)} fill className="object-contain object-center p-[5%]" sizes="160px" />
+              </span>
+            </a>
+          );
+        })}
+      </div>
+      <p className="mx-auto mt-6 max-w-xl text-center text-[16px] font-light leading-[1.5] text-[var(--copy)]">{t("cluster.body")}</p>
+    </SectionShell>
+  );
+}
