@@ -7,6 +7,7 @@ import { motion, useReducedMotion } from "framer-motion";
 import { SectionShell } from "@/app/components/layout/SectionShell";
 import { Brush } from "@/app/components/Brush";
 import { Check } from "lucide-react";
+import { WhyServicesSection } from "@/app/components/sections/WhyServicesSection";
 
 interface AboutConfig {
   aboutTitle?: string;
@@ -16,12 +17,6 @@ interface AboutConfig {
 export function AboutSection({ config }: { config?: AboutConfig | null }) {
   const { t } = useLanguage();
   const reduce = useReducedMotion();
-
-  const differentiators = [
-    { title: t("diff.item1.title"), desc: t("diff.item1.desc") },
-    { title: t("diff.item2.title"), desc: t("diff.item2.desc") },
-    { title: t("diff.item3.title"), desc: t("diff.item3.desc") },
-  ];
 
   const whatYouGet = [
     t("about.whatYouGet.item1"),
@@ -94,29 +89,11 @@ export function AboutSection({ config }: { config?: AboutConfig | null }) {
                 ))}
               </ul>
             </div>
-
-            <div>
-              <h3 className="mb-6 text-[28px] font-normal text-[var(--ink)] lg:text-[32px]">
-                {t("diff.title")} {t("diff.highlight")}
-              </h3>
-              <div className="divide-y divide-[var(--ink)]/10 border-y border-[var(--ink)]/10">
-                {differentiators.map((item) => (
-                  <div key={item.title} className="grid gap-2 py-6">
-                    <h4 className="text-[22px] font-medium text-[var(--ink)]">{item.title}</h4>
-                    <p className="text-[17px] leading-[1.5] text-[var(--ink-soft)]">{item.desc}</p>
-                  </div>
-                ))}
-              </div>
-            </div>
-
-            <div>
-              <h3 className="mb-2 text-[28px] font-normal text-[var(--ink)]">{t("about.cta.title")}</h3>
-              <p className="mb-6 max-w-xl text-[17px] leading-[1.5] text-[var(--ink-soft)]">{t("about.cta.subtitle")}</p>
-              <a href="#contato" className="site-cta">
-                {t("about.cta.button")}
-              </a>
-            </div>
           </div>
+        </div>
+
+        <div className="mt-20">
+          <WhyServicesSection />
         </div>
       </SectionShell>
     </SectionTransition>

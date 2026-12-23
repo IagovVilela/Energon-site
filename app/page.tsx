@@ -47,7 +47,7 @@ export default async function Home() {
     }));
   } catch (error) {
     console.error("ERRO ao buscar dados do banco:", error);
-    const local = readLocalHomeContent();
+    const local = await readLocalHomeContent();
     if (local) {
       config = local.config;
       projects = local.projects;

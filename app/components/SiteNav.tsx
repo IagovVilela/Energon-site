@@ -2,17 +2,16 @@
 
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { ChevronRight } from "lucide-react";
 import { useLanguage } from "@/app/contexts/LanguageContext";
 import { siteConfig } from "@/app/config/site";
 import { whatsappHref as buildWhatsappHref } from "@/lib/contact-links";
 import { cn } from "@/lib/utils";
-import { DeviceMockup } from "@/app/components/DeviceMockup";
 import { HOUSE_SHOTS } from "@/lib/energon-shots";
 import { SERVICE_HREF } from "@/lib/environments";
 import { useScrollClock } from "@/app/hooks/useScrollClock";
 import { usePathname } from "next/navigation";
+import { useReducedMotion } from "framer-motion";
 
 const leftLinks = [
   { href: "#sobre", key: "nav.about" },
@@ -35,7 +34,27 @@ const menuServices = [
   { href: SERVICE_HREF.custom, key: "custom", title: "house.custom.title", desc: "house.custom.short" },
 ] as const;
 
-const EASE = [0.22, 1, 0.36, 1] as const;
+function surfaceIsDark() {
+  const stack = document.elementsFromPoint(window.innerWidth / 2, 46);
+  for (const node of stack) {
+    if (!(node instanceof HTMLElement)) continue;
+    if (node.closest("header") || node.closest("[data-scroll-progress]")) continue;
+    let current: HTMLElement | null = node;
+    while (current) {
+      const background = getComputedStyle(current).backgroundColor;
+      const channels = background.match(/rgba?\((\d+),\s*(\d+),\s*(\d+)(?:,\s*([0-9.]+))?\)/);
+      if (channels) {
+        const alpha = channels[4] === undefined ? 1 : Number(channels[4]);
+        if (alpha >= 0.45) {
+          const luminance = (Number(channels[1]) * 299 + Number(channels[2]) * 587 + Number(channels[3]) * 114) / 1000;
+          return luminance < 96;
+        }
+      }
+      current = current.parentElement;
+    }
+  }
+  return false;
+}
 
 export function SiteNav(_props: { previewImage?: string | null }) {
   const { t, language, setLanguage } = useLanguage();
@@ -43,9 +62,9 @@ export function SiteNav(_props: { previewImage?: string | null }) {
   const pathname = usePathname();
   const onHome = pathname === "/";
   const homeHash = (hash: string) => (onHome ? hash : `/${hash}`);
-  const [scrolled, setScrolled] = useState(false);
   const [pastHero, setPastHero] = useState(false);
   const [hidden, setHidden] = useState(false);
+  const [dark, setDark] = useState(false);
   const progressRef = useRef<HTMLDivElement>(null);
   const [mobileOpen, setMobileOpen] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
@@ -56,12 +75,12 @@ export function SiteNav(_props: { previewImage?: string | null }) {
   useScrollClock((frame) => {
     const delta = frame.scroll - lastY.current;
     if (progressRef.current) progressRef.current.style.transform = `scaleX(${frame.progress})`;
-    setScrolled((current) => {
-      const next = frame.scroll > 8;
-      return current === next ? current : next;
-    });
     setPastHero((current) => {
       const next = frame.scroll > window.innerHeight * 0.72;
+      return current === next ? current : next;
+    });
+    setDark((current) => {
+      const next = surfaceIsDark();
       return current === next ? current : next;
     });
     if (frame.scroll < 48) {
@@ -78,6 +97,14 @@ export function SiteNav(_props: { previewImage?: string | null }) {
     }
     setActiveHref((href) => (href === current ? href : current));
   });
+
+  useEffect(() => {
+    menuServices.forEach((item) => {
+      const image = new window.Image();
+      image.src = HOUSE_SHOTS[item.key].desktop;
+      if (image.decode) image.decode().catch(() => undefined);
+    });
+  }, []);
 
   useEffect(() => {
     document.body.style.overflow = mobileOpen ? "hidden" : "";
@@ -97,32 +124,39 @@ export function SiteNav(_props: { previewImage?: string | null }) {
     return () => window.removeEventListener("keydown", onKey);
   }, []);
 
+  const openServices = () => {
+    setMenuOpen((open) => {
+      if (!open) setPreview(0);
+      return true;
+    });
+  };
+
   const closeMobile = () => setMobileOpen(false);
   const phoneHref = `tel:${siteConfig.personal.phone.replace(/\D/g, "")}`;
   const whatsappHref = buildWhatsappHref();
-  const previewKey = menuServices[preview].key;
-  const previewShot = HOUSE_SHOTS[previewKey];
+  const glassDark = dark && !menuOpen && !mobileOpen;
+  const ink = glassDark ? "text-[#e8edf5]" : "text-[var(--ink)]";
 
   const languageSwitch = (
-    <div className="flex items-center gap-1 text-[13px]">
+    <div className={cn("flex items-center gap-1 text-[13px]", ink)}>
       <button
         type="button"
         onClick={() => setLanguage("pt")}
         className={cn(
           "inline-flex h-11 min-w-11 items-center justify-center",
-          language === "pt" ? "font-medium text-[var(--ink)]" : "text-[var(--ink-soft)]"
+          language === "pt" ? "font-medium" : "opacity-70"
         )}
         aria-pressed={language === "pt"}
       >
         PT
       </button>
-      <span className="text-[var(--ink-soft)]">/</span>
+      <span className="opacity-70">/</span>
       <button
         type="button"
         onClick={() => setLanguage("en")}
         className={cn(
           "inline-flex h-11 min-w-11 items-center justify-center",
-          language === "en" ? "font-medium text-[var(--ink)]" : "text-[var(--ink-soft)]"
+          language === "en" ? "font-medium" : "opacity-70"
         )}
         aria-pressed={language === "en"}
       >
@@ -131,59 +165,124 @@ export function SiteNav(_props: { previewImage?: string | null }) {
     </div>
   );
 
+  const renderServiceList = () => (
+    <div className="grid grid-cols-1 gap-1 sm:grid-cols-2">
+      {menuServices.map((item, index) => (
+        <a
+          key={item.key}
+          href={item.href}
+          onMouseEnter={() => setPreview(index)}
+          onFocus={() => setPreview(index)}
+          onClick={() => {
+            setMenuOpen(false);
+            setMobileOpen(false);
+          }}
+          className={cn(
+            "rounded-2xl px-4 py-3 transition-colors duration-150",
+            preview === index ? "bg-white/75" : "hover:bg-white/50"
+          )}
+        >
+          <span className="flex items-center justify-between gap-2 text-[18px] font-medium leading-[1.2] text-[var(--ink)] lg:text-[20px]">
+            {t(item.title)}
+            <ChevronRight className="h-4 w-4 shrink-0 text-[#2563eb]" strokeWidth={1.8} />
+          </span>
+          <span className="mt-1 block text-[14px] font-light leading-[1.45] text-[var(--ink-soft)]">{t(item.desc)}</span>
+        </a>
+      ))}
+    </div>
+  );
+
+  const renderPreview = () => (
+    <a href={menuServices[preview].href} className="block" onClick={() => { setMenuOpen(false); setMobileOpen(false); }}>
+      <div className="relative aspect-[4/3] overflow-hidden rounded-[20px] bg-white/35">
+        {menuServices.map((item, index) => {
+          const selected = preview === index;
+          return (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img
+              key={item.key}
+              src={HOUSE_SHOTS[item.key].desktop}
+              alt={selected ? t(item.title) : ""}
+              className="absolute inset-0 h-full w-full object-contain object-center"
+              style={{
+                opacity: selected ? 1 : 0,
+                zIndex: selected ? 2 : 1,
+                transition: reduce ? "none" : "opacity 140ms linear",
+              }}
+            />
+          );
+        })}
+      </div>
+      <div className="relative mt-4 h-[3.4rem]">
+        {menuServices.map((item, index) => {
+          const selected = preview === index;
+          return (
+            <div
+              key={item.key}
+              className="absolute inset-x-0 top-0"
+              style={{
+                opacity: selected ? 1 : 0,
+                transition: reduce ? "none" : "opacity 140ms linear",
+              }}
+              aria-hidden={!selected}
+            >
+              <p className="text-[13px] text-[#2563eb]">{t("house.signature")}</p>
+              <p className="mt-1 font-display text-[26px] font-medium leading-none text-[var(--ink)]">{t(item.title)}</p>
+            </div>
+          );
+        })}
+      </div>
+    </a>
+  );
+
   return (
     <>
-      <div className="pointer-events-none fixed inset-x-0 top-0 z-[70] h-[3px] bg-transparent" aria-hidden>
+      <div data-scroll-progress className="pointer-events-none fixed inset-x-0 top-0 z-[70] h-[3px] bg-transparent" aria-hidden>
         <div ref={progressRef} className="h-full origin-left bg-[linear-gradient(90deg,#22d3ee,#2563eb_50%,#7c3aed)]" style={{ transform: "scaleX(0)" }} />
       </div>
       <header
         className={cn(
-          "fixed left-0 right-0 top-0 z-50 px-2.5 pt-4 transition-[transform,opacity] duration-[350ms] ease-[cubic-bezier(0.22,1,0.36,1)] sm:px-3",
-          hidden && !menuOpen && !mobileOpen ? "pointer-events-none -translate-y-[140%] opacity-0" : "translate-y-0 opacity-100"
+          "nav-shell fixed left-0 right-0 z-50 px-3 pt-4 sm:px-4",
+          hidden && !menuOpen && !mobileOpen && "is-hidden"
         )}
       >
         <a href={onHome ? "#conteudo" : "/"} className="skip-link">
           {t("nav.skip")}
         </a>
-        <AnimatePresence>
-          {menuOpen && (
-            <motion.button
-              type="button"
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-              transition={{ duration: 0.4, ease: EASE }}
-              className="fixed inset-0 z-40 bg-[#d6f3fb]/35 backdrop-blur-[6px]"
-              aria-label={t("nav.menuClose")}
-              onClick={() => setMenuOpen(false)}
-            />
-          )}
-        </AnimatePresence>
+        {menuOpen && (
+          <button
+            type="button"
+            className="fixed inset-0 z-40 bg-[rgba(11,18,32,0.28)] backdrop-blur-[8px]"
+            aria-label={t("nav.menuClose")}
+            onClick={() => setMenuOpen(false)}
+          />
+        )}
         <div
           className={cn(
-            "nav-glass relative z-50 mx-auto max-w-[88.75rem] overflow-hidden transition-[border-radius,box-shadow] duration-[400ms] ease-[cubic-bezier(0.22,1,0.36,1)]",
-            menuOpen ? "rounded-[32px]" : "rounded-full",
-            scrolled || mobileOpen || menuOpen ? "" : ""
+            "nav-glass relative z-50 mx-auto max-w-[88.75rem] overflow-hidden",
+            menuOpen && "is-open",
+            glassDark && "is-dark"
           )}
           onMouseLeave={() => setMenuOpen(false)}
         >
-          <div className="flex h-[68px] items-center justify-between gap-3 px-4 sm:h-[74px] sm:px-6 lg:grid lg:grid-cols-[1fr_auto_1fr]">
-            <Link href={onHome ? "#conteudo" : "/"} className="flex shrink-0 items-center gap-2 text-[20px] font-medium tracking-tight text-[var(--ink)] lg:hidden" onClick={closeMobile}>
-              <span className="grid h-8 w-8 place-items-center rounded-full bg-[linear-gradient(160deg,#d6f3fb,#22d3ee)] text-[15px] font-medium text-[#0b1220]">E</span>
+          <div className="flex h-16 items-center justify-between gap-3 px-4 sm:h-[72px] sm:px-6 lg:grid lg:grid-cols-[1fr_auto_1fr]">
+            <Link href={onHome ? "#conteudo" : "/"} className={cn("flex shrink-0 items-center gap-2 text-[20px] font-medium tracking-tight lg:hidden", ink)} onClick={closeMobile}>
+              <span className="grid h-8 w-8 place-items-center rounded-full bg-[linear-gradient(135deg,#22d3ee,#2563eb_55%,#7c3aed)] text-[15px] font-medium text-white">E</span>
               Energon
             </Link>
 
-            <nav className="hidden items-center justify-start gap-2 lg:flex">
+            <nav className="hidden items-center justify-start gap-1 lg:flex">
               {leftLinks.map((link) => (
                 <a
                   key={link.href}
                   href={homeHash(link.href)}
-                  onMouseEnter={() => setMenuOpen(link.key === "nav.services")}
-                  onFocus={() => setMenuOpen(link.key === "nav.services")}
+                  onMouseEnter={() => (link.key === "nav.services" ? openServices() : setMenuOpen(false))}
+                  onFocus={() => (link.key === "nav.services" ? openServices() : setMenuOpen(false))}
                   onClick={() => setMenuOpen(false)}
                   className={cn(
-                    "inline-flex items-center gap-1 rounded-full border border-transparent px-3 py-2 text-[15px] font-normal text-[var(--ink)] transition-[border-color,color] duration-[250ms] hover:border-[#2563eb]/45",
-                    activeHref === link.href && "border-[#2563eb]/35"
+                    "nav-link inline-flex items-center gap-1 px-3 py-2 text-[15px] font-normal",
+                    glassDark ? "text-[#e8edf5]" : "text-[var(--ink)]",
+                    activeHref === link.href && (glassDark ? "bg-white/12" : "bg-white/55")
                   )}
                   aria-expanded={link.key === "nav.services" ? menuOpen : undefined}
                 >
@@ -193,13 +292,13 @@ export function SiteNav(_props: { previewImage?: string | null }) {
               ))}
             </nav>
 
-            <Link href={onHome ? "#conteudo" : "/"} className="hidden items-center gap-2 text-[20px] font-medium tracking-tight text-[var(--ink)] lg:flex" onClick={closeMobile}>
+            <Link href={onHome ? "#conteudo" : "/"} className={cn("hidden items-center gap-2 text-[20px] font-medium tracking-tight lg:flex", ink)} onClick={closeMobile}>
               <span className="grid h-9 w-9 place-items-center rounded-full bg-[linear-gradient(135deg,#22d3ee,#2563eb_55%,#7c3aed)] text-[16px] font-medium text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.8)]">E</span>
               Energon
             </Link>
 
             <div className="flex shrink-0 items-center justify-end gap-1 sm:gap-2">
-              <nav className="mr-2 hidden items-center gap-2 lg:flex">
+              <nav className="mr-1 hidden items-center gap-1 lg:flex">
                 {rightLinks.map((link) => (
                   <a
                     key={link.href}
@@ -207,8 +306,9 @@ export function SiteNav(_props: { previewImage?: string | null }) {
                     onMouseEnter={() => setMenuOpen(false)}
                     onFocus={() => setMenuOpen(false)}
                     className={cn(
-                      "rounded-full border border-transparent px-3 py-2 text-[15px] font-normal text-[var(--ink)] transition-[border-color] duration-[250ms] hover:border-[#2563eb]/45",
-                      activeHref === link.href && "border-[#2563eb]/35"
+                      "nav-link px-3 py-2 text-[15px] font-normal",
+                      glassDark ? "text-[#e8edf5]" : "text-[var(--ink)]",
+                      activeHref === link.href && (glassDark ? "bg-white/12" : "bg-white/55")
                     )}
                   >
                     {t(link.key)}
@@ -216,7 +316,7 @@ export function SiteNav(_props: { previewImage?: string | null }) {
                 ))}
               </nav>
               <div className="hidden sm:block">{languageSwitch}</div>
-              <Link href={homeHash("#contato")} className="site-cta !h-10 !px-4 !text-[14px] transition-[transform,box-shadow,filter] duration-[250ms] hover:-translate-y-0.5 hover:brightness-105 lg:!ml-3 lg:!h-[2.875rem] lg:!px-5">
+              <Link href={homeHash("#contato")} className="site-cta nav-cta !h-10 !px-4 !text-[14px] lg:!ml-2 lg:!h-[2.875rem] lg:!px-5">
                 {t("nav.cta")}
               </Link>
               <button
@@ -226,89 +326,35 @@ export function SiteNav(_props: { previewImage?: string | null }) {
                 aria-expanded={mobileOpen}
                 aria-label={t("nav.menu")}
               >
-                <span className={cn("block h-0.5 w-5 bg-[var(--ink)] transition-transform", mobileOpen && "translate-y-[7px] rotate-45")} />
-                <span className={cn("block h-0.5 w-5 bg-[var(--ink)] transition-opacity", mobileOpen && "opacity-0")} />
-                <span className={cn("block h-0.5 w-5 bg-[var(--ink)] transition-transform", mobileOpen && "-translate-y-[7px] -rotate-45")} />
+                <span className={cn("block h-0.5 w-5 transition-transform", glassDark ? "bg-[#e8edf5]" : "bg-[var(--ink)]", mobileOpen && "translate-y-[7px] rotate-45")} />
+                <span className={cn("block h-0.5 w-5 transition-opacity", glassDark ? "bg-[#e8edf5]" : "bg-[var(--ink)]", mobileOpen && "opacity-0")} />
+                <span className={cn("block h-0.5 w-5 transition-transform", glassDark ? "bg-[#e8edf5]" : "bg-[var(--ink)]", mobileOpen && "-translate-y-[7px] -rotate-45")} />
               </button>
             </div>
           </div>
 
-          <AnimatePresence initial={false}>
-            {menuOpen && (
-              <motion.div
-                initial={reduce ? false : { height: 0, opacity: 0 }}
-                animate={{ height: "auto", opacity: 1 }}
-                exit={reduce ? undefined : { height: 0, opacity: 0 }}
-                transition={{ duration: 0.4, ease: EASE }}
-                className="hidden overflow-hidden lg:block"
-              >
-                <div className="grid gap-8 px-8 pb-8 pt-2 lg:grid-cols-[1.1fr_0.9fr]">
-                  <div className="grid grid-cols-2 gap-3">
-                    {menuServices.map((item, index) => (
-                      <a
-                        key={item.title}
-                        href={item.href}
-                        onMouseEnter={() => setPreview(index)}
-                        onFocus={() => setPreview(index)}
-                        onClick={() => setMenuOpen(false)}
-                        className={cn(
-                          "rounded-2xl px-5 py-5 transition-colors duration-[250ms]",
-                          preview === index ? "bg-white" : "hover:bg-white/80"
-                        )}
-                      >
-                        <span className="flex items-center justify-between gap-2 text-[22px] font-medium leading-[1.15] text-[var(--ink)]">
-                          {t(item.title)}
-                          <ChevronRight className="h-4 w-4 text-[#2563eb]" strokeWidth={1.8} />
-                        </span>
-                        <span className="mt-2 block text-[14px] font-light leading-[1.5] text-[var(--ink-soft)]">{t(item.desc)}</span>
-                      </a>
-                    ))}
-                  </div>
-                  <div className="relative min-h-[18rem] overflow-hidden rounded-2xl bg-[#eef3fa] p-4 shadow-[0_18px_40px_-28px_rgba(37,99,235,0.28)]">
-                    <div className="relative">
-                      {menuServices.map((item, index) => {
-                        const shot = HOUSE_SHOTS[item.key];
-                        return (
-                          <motion.div
-                            key={item.key}
-                            className={index === 0 ? "relative" : "absolute inset-0"}
-                            initial={false}
-                            animate={{ opacity: preview === index ? 1 : 0 }}
-                            transition={{ duration: reduce ? 0 : 0.22, ease: EASE }}
-                            style={{ pointerEvents: preview === index ? "auto" : "none" }}
-                          >
-                            <DeviceMockup
-                              desktop={shot.desktop}
-                              mobile={"mobile" in shot && typeof shot.mobile === "string" ? shot.mobile : undefined}
-                              alt={t(item.title)}
-                              illustration={"illustration" in shot && Boolean(shot.illustration)}
-                              example={"example" in shot && Boolean(shot.example)}
-                              composed={"composed" in shot && Boolean(shot.composed)}
-                              priority={index === 0}
-                            />
-                          </motion.div>
-                        );
-                      })}
-                    </div>
-                    <div className="mt-5">
-                      <p className="text-[13px] text-[#2563eb]">{t("house.signature")}</p>
-                      <p className="mt-2 font-display text-[28px] font-medium leading-none text-[var(--ink)]">{t(menuServices[preview].title)}</p>
-                      <p className="mt-3 text-[15px] font-light leading-snug text-[var(--copy)]">{t(menuServices[preview].desc)}</p>
-                    </div>
-                    <span className="sr-only">{previewShot?.title ?? t(menuServices[preview].title)}</span>
+          <div className={cn("nav-panel hidden lg:grid", menuOpen && "is-open")} aria-hidden={!menuOpen} inert={!menuOpen ? true : undefined}>
+            <div>
+              <div className="grid gap-8 px-7 pb-7 pt-1 lg:grid-cols-[1.05fr_0.95fr]">
+                <div>
+                  {renderServiceList()}
+                  <div className="mt-4 flex gap-4 px-4 text-[14px] text-[var(--ink-soft)]">
+                    <a href={homeHash("#portfolio")} className="hover:text-[var(--ink)]" onClick={() => setMenuOpen(false)}>
+                      {t("nav.portfolio")}
+                    </a>
+                    <a href={homeHash("#contato")} className="hover:text-[var(--ink)]" onClick={() => setMenuOpen(false)}>
+                      {t("nav.contact")}
+                    </a>
                   </div>
                 </div>
-              </motion.div>
-            )}
-          </AnimatePresence>
+                {renderPreview()}
+              </div>
+            </div>
+          </div>
         </div>
 
         {mobileOpen && (
-          <motion.nav
-            initial={{ opacity: 0, y: -8 }}
-            animate={{ opacity: 1, y: 0 }}
-            className="nav-glass relative z-50 mx-auto mt-2 flex min-h-[calc(100svh-6.5rem)] max-w-[88.75rem] flex-col rounded-[28px] px-5 py-6 lg:hidden"
-          >
+          <nav className="nav-glass nav-screen fixed inset-0 z-[45] flex flex-col overflow-auto px-5 pb-8 pt-24 lg:hidden">
             <div className="mb-3 sm:hidden">{languageSwitch}</div>
             <div className="flex flex-col gap-1">
               {navLinks.map((link) => (
@@ -316,16 +362,18 @@ export function SiteNav(_props: { previewImage?: string | null }) {
                   key={link.href}
                   href={homeHash(link.href)}
                   onClick={closeMobile}
-                  className="py-3 font-display text-[36px] font-normal leading-none text-[#0b1220]"
+                  className="py-2 font-display text-[32px] font-normal leading-none text-[#0b1220]"
                 >
                   {t(link.key)}
                 </a>
               ))}
-              <Link href={homeHash("#contato")} onClick={closeMobile} className="site-cta mt-6 w-full">
-                {t("nav.cta")}
-              </Link>
             </div>
-          </motion.nav>
+            <div className="mt-5">{renderServiceList()}</div>
+            <div className="mt-4">{renderPreview()}</div>
+            <Link href={homeHash("#contato")} onClick={closeMobile} className="site-cta nav-cta mt-6 w-full">
+              {t("nav.cta")}
+            </Link>
+          </nav>
         )}
 
         {!mobileOpen && pastHero && (
@@ -337,7 +385,7 @@ export function SiteNav(_props: { previewImage?: string | null }) {
               >
                 {t("nav.call")}
               </a>
-              <a id="hero-quote-dock" href={homeHash("#contato")} className="site-cta h-12 flex-1">
+              <a id="hero-quote-dock" href={homeHash("#contato")} className="site-cta nav-cta h-12 flex-1">
                 {t("hero.cta")}
               </a>
               <a
