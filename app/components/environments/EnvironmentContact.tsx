@@ -32,7 +32,13 @@ export function EnvironmentContact({
     startTransition(async () => {
       const result = await sendContactEmail(formData);
       if (result.success) setSuccess(true);
-      else setError(result.error || t("contact.form.error"));
+      else setError(
+        result.error === "required" ? t("contact.form.required")
+          : result.error === "email" ? t("contact.form.invalidEmail")
+            : result.error === "send" ? t("contact.form.sendError")
+              : result.error === "internal" ? t("contact.form.internalError")
+                : t("contact.form.error")
+      );
     });
   };
 

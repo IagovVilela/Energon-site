@@ -521,7 +521,7 @@ html[data-home-restored] .portfolio-viewport.is-manual {
 .portfolio-card-media {
   position: relative;
   display: block;
-  aspect-ratio: 16 / 10;
+  aspect-ratio: 4 / 3;
   overflow: hidden;
   background: #e8eef6;
 }
@@ -542,10 +542,13 @@ html[data-home-restored] .portfolio-viewport.is-manual {
 }
 
 .portfolio-card-title {
+  display: block;
+  overflow: visible;
   font-family: var(--font-display), var(--font-inter), sans-serif;
-  font-size: clamp(1.35rem, 1.1rem + 0.8vw, 1.7rem);
-  line-height: 1.15;
+  font-size: clamp(1.2rem, 1rem + 0.7vw, 1.55rem);
+  line-height: 1.2;
   color: var(--ink);
+  overflow-wrap: anywhere;
 }
 
 .portfolio-viewport.is-settled .portfolio-card:hover,
@@ -725,16 +728,20 @@ html[data-home-restored] .theme-agency .rise .rise-line {
 }
 
 .env-title-mask {
+  display: block;
   overflow: hidden;
+  padding-bottom: 0.12em;
 }
 
 .env-title-mask > span {
   display: block;
+  line-height: 1.02;
+  padding-bottom: 0.06em;
   animation: env-title-rise 0.7s cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 
 @keyframes env-title-rise {
-  from { transform: translateY(108%); }
+  from { transform: translateY(110%); }
   to { transform: translateY(0); }
 }
 
@@ -768,7 +775,16 @@ html[data-home-restored] .theme-agency .rise .rise-line {
 }
 
 .guide-fallback {
-  display: none;
+  display: block;
+  position: fixed;
+  left: 6px;
+  top: 0;
+  bottom: 0;
+  width: 2px;
+  background: linear-gradient(#22d3ee, #2563eb 52%, #7c3aed);
+  opacity: 0.72;
+  pointer-events: none;
+  z-index: 1;
 }
 
 @media (min-width: 1024px) {
@@ -777,7 +793,8 @@ html[data-home-restored] .theme-agency .rise .rise-line {
   }
 }
 
-html:has(svg[data-guide]) .guide-fallback {
+html:has(svg[data-guide]) .guide-fallback,
+html:has(#energon-guide-boot) .guide-fallback {
   display: none;
 }
 

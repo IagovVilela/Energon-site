@@ -8,8 +8,9 @@ import { siteConfig } from "@/app/config/site";
 import { whatsappHref as buildWhatsappHref } from "@/lib/contact-links";
 import { cn } from "@/lib/utils";
 import { HOUSE_SHOTS, SEGMENT_SHOTS } from "@/lib/energon-shots";
-import { SEGMENT_HREF, SERVICE_HREF } from "@/lib/environments";
+import { HOUSE_SERVICES, SEGMENT_HREF, SERVICE_HREF } from "@/lib/environments";
 import { useScrollClock } from "@/app/hooks/useScrollClock";
+import { scrollPageTo } from "@/lib/scroll-clock";
 import { usePathname } from "next/navigation";
 import { useReducedMotion } from "framer-motion";
 
@@ -26,13 +27,12 @@ const rightLinks = [
 
 const navLinks = [...leftLinks, ...rightLinks];
 
-const menuServices = [
-  { href: SERVICE_HREF.barber, key: "barber", title: "house.barber.title", desc: "house.barber.short" },
-  { href: SERVICE_HREF.clinic, key: "clinic", title: "house.clinic.title", desc: "house.clinic.short" },
-  { href: SERVICE_HREF.pages, key: "pages", title: "house.pages.title", desc: "house.pages.short" },
-  { href: SERVICE_HREF.learn, key: "learn", title: "house.learn.title", desc: "house.learn.short" },
-  { href: SERVICE_HREF.custom, key: "custom", title: "house.custom.title", desc: "house.custom.short" },
-] as const;
+const menuServices = HOUSE_SERVICES.map((item) => ({
+  href: SERVICE_HREF[item.key],
+  key: item.key,
+  title: item.title,
+  desc: item.short,
+}));
 
 const menuSegments = [
   { href: SEGMENT_HREF.barber, key: "barber", title: "segments.barber.title", desc: "segments.barber.line" },
@@ -263,8 +263,6 @@ export function SiteNav(_props: { previewImage?: string | null }) {
     const href = service?.href ?? segment?.href ?? menuServices[0].href;
     const title = service ? t(service.title) : segment ? t(segment.title) : t(menuServices[0].title);
     const caption = service ? t("house.signature") : t("nav.segments");
-    const src = previewSrc(shownPreview);
-    const fit = shownPreview.kind === "segment" ? SEGMENT_SHOTS[menuSegments[shownPreview.index].key].fit : "contain";
     return (
       <a
         href={href}
@@ -274,14 +272,33 @@ export function SiteNav(_props: { previewImage?: string | null }) {
           setMobileOpen(false);
         }}
       >
-        <div className="relative aspect-[16/10] overflow-hidden rounded-[20px] bg-[#eef3fa]">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img
-            key={`${shownPreview.kind}-${shownPreview.index}`}
-            src={src}
-            alt={title}
-            className={cn("h-full w-full bg-[#eef3fa] object-center", fit === "cover" ? "object-cover" : "object-contain")}
-          />
+        <div className="relative aspect-[4/3] overflow-hidden rounded-[20px] bg-[#eef3fa]">
+          {menuServices.map((item, index) => {
+            const visible = shownPreview.kind === "service" && shownPreview.index === index;
+            return (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img
+                key={item.key}
+                src={HOUSE_SHOTS[item.key].desktop}
+                alt={visible ? t(item.title) : ""}
+                className="absolute inset-0 h-full w-full object-cover object-center"
+                style={{ opacity: visible ? 1 : 0, transition: reduce ? "none" : "opacity 0.18s linear" }}
+              />
+            );
+          })}
+          {menuSegments.map((item, index) => {
+            const visible = shownPreview.kind === "segment" && shownPreview.index === index;
+            return (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img
+                key={`segment-${item.key}`}
+                src={SEGMENT_SHOTS[item.key].src}
+                alt={visible ? t(item.title) : ""}
+                className="absolute inset-0 h-full w-full object-cover object-center"
+                style={{ opacity: visible ? 1 : 0, transition: reduce ? "none" : "opacity 0.18s linear" }}
+              />
+            );
+          })}
         </div>
         <div className="mt-3">
           <p className="text-[13px] text-[#2563eb]">{caption}</p>
@@ -323,7 +340,15 @@ export function SiteNav(_props: { previewImage?: string | null }) {
         >
           <div className="nav-glass-clip">
             <div className="flex h-16 items-center justify-between gap-3 px-4 sm:h-[72px] sm:px-6 lg:grid lg:grid-cols-[1fr_auto_1fr]">
-              <Link href={onHome ? "#conteudo" : "/"} className={cn("flex shrink-0 items-center gap-2 text-[20px] font-medium tracking-tight lg:hidden", ink)} onClick={closeMobile}>
+              <Link href={onHome ? "#conteudo" : "/"} className={cn("flex shrink-0 items-center gap-2 text-[20px] font-medium tracking-tight lg:hidden", ink)} onClick={(event) => {
+                closeMobile();
+                sessionStorage.removeItem("energon-home-scroll");
+                sessionStorage.setItem("energon-home-top", "1");
+                if (onHome) {
+                  event.preventDefault();
+                  scrollPageTo(0);
+                }
+              }}>
                 <span className="grid h-8 w-8 place-items-center rounded-full bg-[linear-gradient(135deg,#22d3ee,#2563eb_55%,#7c3aed)] text-[15px] font-medium text-white">E</span>
                 Energon
               </Link>
@@ -347,7 +372,15 @@ export function SiteNav(_props: { previewImage?: string | null }) {
                 ))}
               </nav>
 
-              <Link href={onHome ? "#conteudo" : "/"} className={cn("hidden items-center gap-2 text-[20px] font-medium tracking-tight lg:flex", ink)} onClick={closeMobile}>
+              <Link href={onHome ? "#conteudo" : "/"} className={cn("hidden items-center gap-2 text-[20px] font-medium tracking-tight lg:flex", ink)} onClick={(event) => {
+                closeMobile();
+                sessionStorage.removeItem("energon-home-scroll");
+                sessionStorage.setItem("energon-home-top", "1");
+                if (onHome) {
+                  event.preventDefault();
+                  scrollPageTo(0);
+                }
+              }}>
                 <span className="grid h-9 w-9 place-items-center rounded-full bg-[linear-gradient(135deg,#22d3ee,#2563eb_55%,#7c3aed)] text-[16px] font-medium text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.8)]">E</span>
                 Energon
               </Link>

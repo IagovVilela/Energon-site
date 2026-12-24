@@ -6,16 +6,27 @@ import { useReducedMotion } from "framer-motion";
 import { useLanguage } from "@/app/contexts/LanguageContext";
 import { SectionShell } from "@/app/components/layout/SectionShell";
 import { SERVICE_LOGOS } from "@/lib/energon-shots";
-import { SERVICE_HREF } from "@/lib/environments";
+import { HOUSE_SERVICES, SERVICE_HREF } from "@/lib/environments";
 import { SwapFrame } from "@/app/components/SwapFrame";
 import { useScrollClock } from "@/app/hooks/useScrollClock";
 
-const NODES = [
-  { key: "pages", logo: SERVICE_LOGOS.pages, title: "house.pages.title", line: "house.pages.short", glow: "#22d3ee", tone: "light" as const },
-  { key: "barber", logo: SERVICE_LOGOS.barber, title: "house.barber.title", line: "house.barber.short", glow: "#2563eb", tone: "navy" as const },
-  { key: "clinic", logo: SERVICE_LOGOS.clinic, title: "house.clinic.title", line: "house.clinic.short", glow: "#2563eb", tone: "light" as const },
-  { key: "learn", logo: SERVICE_LOGOS.learn, title: "house.learn.title", line: "house.learn.short", glow: "#7c3aed", tone: "light" as const },
-] as const;
+const CLUSTER_STYLE = {
+  pages: { logo: SERVICE_LOGOS.pages, glow: "#22d3ee", tone: "light" as const },
+  barber: { logo: SERVICE_LOGOS.barber, glow: "#2563eb", tone: "navy" as const },
+  clinic: { logo: SERVICE_LOGOS.clinic, glow: "#2563eb", tone: "light" as const },
+  learn: { logo: SERVICE_LOGOS.learn, glow: "#7c3aed", tone: "light" as const },
+  enterprise: { logo: SERVICE_LOGOS.enterprise, glow: "#58cc02", tone: "light" as const },
+  gringo: { logo: SERVICE_LOGOS.gringo, glow: "#22d3ee", tone: "light" as const },
+} as const;
+
+const NODES = HOUSE_SERVICES.filter((item) => item.key !== "custom").map((item) => ({
+  key: item.key,
+  title: item.title,
+  line: item.short,
+  ...CLUSTER_STYLE[item.key as keyof typeof CLUSTER_STYLE],
+}));
+
+const ORBIT_STEP = 360 / NODES.length;
 
 export function ServiceClusterSection() {
   const { t } = useLanguage();
@@ -57,8 +68,8 @@ export function ServiceClusterSection() {
         NODES.forEach((node, index) => {
           const el = nodes[index];
           if (!el) return;
-          const angle = ((angleRef.current + index * 90) * Math.PI) / 180;
-          const radius = stage.clientWidth < 640 ? 42 : 40;
+          const angle = ((angleRef.current + index * ORBIT_STEP) * Math.PI) / 180;
+          const radius = stage.clientWidth < 640 ? 46 : 44;
           el.style.left = `${50 + Math.cos(angle) * radius}%`;
           el.style.top = `${50 + Math.sin(angle) * radius}%`;
         });
@@ -83,10 +94,10 @@ export function ServiceClusterSection() {
     <SectionShell id="ecossistema-servicos" labelledBy="cluster-heading" className="overflow-x-clip pb-36 lg:pb-0">
       <div
         ref={stageRef}
-        className="relative mx-auto aspect-square w-full max-w-[22.5rem] sm:max-w-[30rem] lg:max-w-[32rem]"
+        className="relative mx-auto aspect-square w-full max-w-[26rem] sm:max-w-[34rem] lg:max-w-[36rem]"
       >
         <svg className="pointer-events-none absolute inset-0 h-full w-full" viewBox="0 0 400 400" fill="none" aria-hidden>
-          <circle cx="200" cy="200" r="132" stroke="rgba(37,99,235,0.34)" strokeWidth="1.15" strokeDasharray="3 8" />
+          <circle cx="200" cy="200" r="148" stroke="rgba(37,99,235,0.34)" strokeWidth="1.15" strokeDasharray="3 8" />
         </svg>
 
         <div className="pointer-events-none absolute left-1/2 top-1/2 z-10 w-[min(10.5rem,38%)] -translate-x-1/2 -translate-y-1/2 text-center sm:w-[min(13.5rem,42%)]">
@@ -98,13 +109,13 @@ export function ServiceClusterSection() {
               activeKey={current?.key ?? "hint"}
               reduce={reduce}
               items={[
-                { key: "hint", node: <p className="text-[13px] font-light leading-[1.4] text-[var(--copy)] sm:text-[15px] sm:leading-[1.45]"><span className="lg:hidden">{t("cluster.hintMobile")}</span><span className="hidden lg:inline">{t("cluster.hint")}</span></p> },
+                { key: "hint", node: <p className="text-[13px] font-light leading-[1.4] text-[#243044] sm:text-[15px] sm:leading-[1.45]"><span className="lg:hidden">{t("cluster.hintMobile")}</span><span className="hidden lg:inline">{t("cluster.hint")}</span></p> },
                 ...NODES.map((node) => ({
                   key: node.key,
                   node: (
-                    <p className="text-[13px] font-light leading-[1.4] text-[var(--copy)] sm:text-[15px] sm:leading-[1.45]">
-                      <span className="block font-medium text-[var(--ink)]">{t(node.title)}</span>
-                      <span className="mt-0.5 block">{t(node.line)}</span>
+                    <p className="text-[13px] font-light leading-[1.4] text-[#243044] sm:text-[15px] sm:leading-[1.45]">
+                      <span className="block font-medium text-[#0b1220]">{t(node.title)}</span>
+                      <span className="mt-0.5 block text-[#243044]">{t(node.line)}</span>
                     </p>
                   ),
                 })),
@@ -115,7 +126,7 @@ export function ServiceClusterSection() {
 
         {NODES.map((node, index) => {
           const selected = active === node.key;
-          const angle = ((-90 + index * 90) * Math.PI) / 180;
+          const angle = ((-90 + index * ORBIT_STEP) * Math.PI) / 180;
           return (
             <a
               key={node.key}
@@ -123,8 +134,8 @@ export function ServiceClusterSection() {
               href={SERVICE_HREF[node.key]}
               className={`cluster-node absolute -translate-x-1/2 -translate-y-1/2 ${entered ? "is-in" : ""} ${selected ? "is-active" : ""}`}
               style={{
-                left: `${50 + Math.cos(angle) * 42}%`,
-                top: `${50 + Math.sin(angle) * 42}%`,
+                left: `${50 + Math.cos(angle) * 46}%`,
+                top: `${50 + Math.sin(angle) * 46}%`,
                 transitionDelay: `${index * 70}ms`,
                 zIndex: selected ? 20 : 12,
               }}
@@ -164,8 +175,8 @@ export function ServiceClusterSection() {
       </div>
       {current ? (
         <div className="mx-auto mt-4 max-w-md text-center lg:hidden">
-          <p className="text-[18px] font-medium text-[var(--ink)]">{t(current.title)}</p>
-          <p className="mt-1 text-[15px] font-light leading-[1.45] text-[var(--copy)]">{t(current.line)}</p>
+          <p className="text-[18px] font-medium text-[#0b1220]">{t(current.title)}</p>
+          <p className="mt-1 text-[15px] font-light leading-[1.45] text-[#243044]">{t(current.line)}</p>
           <a id="cluster-open" href={SERVICE_HREF[current.key]} className="mt-3 inline-flex h-11 items-center rounded-full bg-[#2563eb] px-4 text-[15px] text-white">
             {t("house.open")}
           </a>

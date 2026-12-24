@@ -12,7 +12,7 @@ export function AboutBrandPanel() {
     <div ref={endRef} className="relative">
       <Image
         src="/brand/energon-e-halftone.webp"
-        alt="Símbolo E da Energon em meio-tom"
+        alt={t("brand.markHalftoneAlt")}
         width={1600}
         height={1600}
         className="h-auto w-full max-w-[26rem] object-contain"

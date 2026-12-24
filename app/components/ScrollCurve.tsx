@@ -60,6 +60,15 @@ function layoutBox(element: HTMLElement) {
   return { left, right: left + element.offsetWidth, top, bottom: top + element.offsetHeight };
 }
 
+function layoutTop(element: HTMLElement) {
+  return layoutBox(element).top;
+}
+
+function pageMaxScroll() {
+  const height = Math.max(document.documentElement.scrollHeight, document.body.scrollHeight);
+  return Math.max(1, height - window.innerHeight);
+}
+
 function clipRect(element: Element, clipVertical = false) {
   const sticky = element.closest(".sticky");
   const laid = sticky && element instanceof HTMLElement ? layoutBox(element) : null;
@@ -155,6 +164,21 @@ function hitsObstacle(x: number, y: number, obstacles: Obstacle[], pad: number) 
   );
 }
 
+function bleedBand(box: Obstacle) {
+  return box.right - box.left >= document.documentElement.clientWidth - 28;
+}
+
+function hitsContent(x: number, y: number, obstacles: Obstacle[], pad: number) {
+  return obstacles.some(
+    (box) =>
+      !bleedBand(box) &&
+      x >= box.left - pad &&
+      x <= box.right + pad &&
+      y >= box.top - pad &&
+      y <= box.bottom + pad
+  );
+}
+
 function gutterX(side: "left" | "right", width: number, contactLeft: number) {
   if (width < 1024) return side === "left" ? 6 : width - 6;
   if (side === "left") return 10;
@@ -203,14 +227,57 @@ function railX(
   return null;
 }
 
-function contentBoxes(current: Span, next: Span): Obstacle[] {
-  return [
-    { left: current.contentLeft, right: current.contentRight, top: current.contentTop, bottom: current.contentBottom },
-    { left: next.contentLeft, right: next.contentRight, top: next.contentTop, bottom: next.contentBottom },
-  ];
+const CROSS_HANDLE = 0.42;
+const MAX_LATERAL_SLOPE = 1.45;
+
+function cubicAt(
+  x0: number,
+  y0: number,
+  x1: number,
+  y1: number,
+  handle: number,
+  t: number
+) {
+  const rise = y1 - y0;
+  const c1y = y0 + rise * handle;
+  const c2y = y1 - rise * handle;
+  const u = 1 - t;
+  return {
+    x: u * u * u * x0 + 3 * u * u * t * x0 + 3 * u * t * t * x1 + t * t * t * x1,
+    y: u * u * u * y0 + 3 * u * u * t * c1y + 3 * u * t * t * c2y + t * t * t * y1,
+  };
 }
 
-function curveClear(
+function cubicCommand(x0: number, y0: number, x1: number, y1: number, handle: number) {
+  const rise = y1 - y0;
+  const c1y = y0 + rise * handle;
+  const c2y = y1 - rise * handle;
+  return ` C ${x0.toFixed(1)} ${c1y.toFixed(1)}, ${x1.toFixed(1)} ${c2y.toFixed(1)}, ${x1.toFixed(1)} ${y1.toFixed(1)}`;
+}
+
+function peakSlope(x0: number, y0: number, x1: number, y1: number, handle: number) {
+  let previous = { x: x0, y: y0 };
+  let peak = 0;
+  for (let step = 1; step <= 64; step += 1) {
+    const point = cubicAt(x0, y0, x1, y1, handle, step / 64);
+    const dy = point.y - previous.y;
+    if (dy > 0.001) peak = Math.max(peak, Math.abs(point.x - previous.x) / dy);
+    previous = point;
+  }
+  return peak;
+}
+
+function heightForSlope(dx: number) {
+  const span = Math.abs(dx);
+  let height = Math.max(96, span / MAX_LATERAL_SLOPE);
+  for (let step = 0; step < 24; step += 1) {
+    if (peakSlope(0, 0, span, height, CROSS_HANDLE) <= MAX_LATERAL_SLOPE) return Math.ceil(height);
+    height += Math.max(16, span * 0.04);
+  }
+  return Math.ceil(height);
+}
+
+function curveHits(
   x0: number,
   y0: number,
   x1: number,
@@ -218,134 +285,124 @@ function curveClear(
   obstacles: Obstacle[],
   pad: number
 ) {
-  const c1y = y0 + (y1 - y0) * 0.62;
-  const c2y = y1 - (y1 - y0) * 0.62;
-  for (let i = 0; i <= 32; i += 1) {
-    const t = i / 32;
-    const u = 1 - t;
-    const x = u * u * u * x0 + 3 * u * u * t * x0 + 3 * u * t * t * x1 + t * t * t * x1;
-    const y = u * u * u * y0 + 3 * u * u * t * c1y + 3 * u * t * t * c2y + t * t * t * y1;
-    if (hitsObstacle(x, y, obstacles, pad)) return false;
+  let hits = 0;
+  const steps = Math.max(48, Math.ceil(Math.hypot(x1 - x0, y1 - y0) / 6));
+  for (let step = 0; step <= steps; step += 1) {
+    const point = cubicAt(x0, y0, x1, y1, CROSS_HANDLE, step / steps);
+    if (hitsContent(point.x, point.y, obstacles, pad)) hits += 1;
   }
-  return true;
+  return hits;
+}
+
+function railHits(x: number, y0: number, y1: number, obstacles: Obstacle[], pad: number) {
+  if (y1 <= y0) return 0;
+  let hits = 0;
+  for (let y = y0; y <= y1; y += 8) {
+    if (hitsContent(x, y, obstacles, pad)) hits += 1;
+  }
+  return hits;
 }
 
 function pathHits(d: string, obstacles: Obstacle[], pad: number) {
-  return samplePath(d).some((point) => hitsObstacle(point.x, point.y, obstacles, pad));
+  return samplePath(d).some((point) => hitsContent(point.x, point.y, obstacles, pad));
+}
+
+function railFor(
+  side: "left" | "right",
+  span: Span | undefined,
+  width: number,
+  contactLeft: number,
+  obstacles: Obstacle[]
+) {
+  return railX(span, side, width, contactLeft, obstacles) ?? gutterX(side, width, contactLeft);
+}
+
+function findCrossing(
+  x0: number,
+  x1: number,
+  yMin: number,
+  yMax: number,
+  obstacles: Obstacle[],
+  pad: number,
+  allowCovered: boolean
+) {
+  const height = heightForSlope(x1 - x0);
+  if (yMax - yMin < height) return null;
+  let best: { y0: number; y1: number; hits: number } | null = null;
+  for (let y0 = yMin; y0 + height <= yMax; y0 += 14) {
+    if (peakSlope(x0, y0, x1, y0 + height, CROSS_HANDLE) > MAX_LATERAL_SLOPE) continue;
+    const hits = curveHits(x0, y0, x1, y0 + height, obstacles, pad);
+    if (!allowCovered && hits > 0) continue;
+    const railLead = railHits(x0, yMin, y0, obstacles, pad);
+    if (!allowCovered && railLead > 0) continue;
+    if (!best || hits < best.hits || (hits === best.hits && railLead === 0 && y0 < best.y0)) {
+      best = { y0, y1: y0 + height, hits };
+    }
+    if (!allowCovered && best && best.hits === 0) return best;
+  }
+  return best;
 }
 
 function buildPath(width: number, spans: Span[], start: number, end: number, obstacles: Obstacle[], contactLeft: number, allowTurns = true) {
   if (spans.length === 0) return "";
-  const single = width < 1024;
-  const pad = single ? 8 : 10;
   const curvePad = curvePadFor(width);
-  let side: "left" | "right" = "left";
   const first = spans[0];
   const leftStart = railX(first, "left", width, contactLeft, obstacles);
   const rightStart = railX(first, "right", width, contactLeft, obstacles);
-  let x = leftStart ?? rightStart ?? gutterX("left", width, contactLeft);
-  if (leftStart == null && rightStart != null) side = "right";
+  let side: "left" | "right" = leftStart == null && rightStart != null ? "right" : "left";
+  let x = side === "left" ? (leftStart ?? gutterX("left", width, contactLeft)) : (rightStart ?? gutterX("right", width, contactLeft));
   let y = start;
   let d = `M ${x.toFixed(1)} ${y.toFixed(1)}`;
+  let crossings = 0;
 
-  spans.forEach((span, index) => {
-    const next = spans[index + 1];
-    const breathTop = next ? span.contentBottom + pad : end;
-    const breathBottom = next ? next.contentTop - pad : end;
-    const breath = breathBottom - breathTop;
+  const appendRail = (until: number) => {
+    if (until > y + 1) {
+      d += cubicCommand(x, y, x, until, 1 / 3);
+      y = until;
+    }
+  };
 
-    let nextSide = side;
-    let nextX = x;
-    const railPad = railPadFor(width);
-    if (!railFits(x, span, obstacles, railPad)) {
-      const left = railX(span, "left", width, contactLeft, obstacles);
-      const right = railX(span, "right", width, contactLeft, obstacles);
-      const rescue = side === "left" ? (left ?? right) : (right ?? left);
-      if (rescue != null && Math.abs(rescue - x) > 2) {
-        const prev = spans[index - 1];
-        const gapTop = Math.max(y, prev ? prev.contentBottom + pad : start);
-        const gapBottom = span.contentTop - pad;
-        const canCurve =
-          gapBottom - gapTop >= (single ? 48 : 96) &&
-          curveClear(x, gapTop, rescue, gapBottom, obstacles, curvePad);
-        if (canCurve) {
-          if (gapTop > y + 1) {
-            d += ` L ${x.toFixed(1)} ${gapTop.toFixed(1)}`;
-          }
-          const c1y = gapTop + (gapBottom - gapTop) * 0.62;
-          const c2y = gapBottom - (gapBottom - gapTop) * 0.62;
-          d += ` C ${x.toFixed(1)} ${c1y.toFixed(1)}, ${rescue.toFixed(1)} ${c2y.toFixed(1)}, ${rescue.toFixed(1)} ${gapBottom.toFixed(1)}`;
-          x = rescue;
-          side = rescue === left ? "left" : "right";
-          y = gapBottom;
-        }
-      }
-    }
-    if (allowTurns && next && breath >= (single ? 48 : 64)) {
-      const preferred: "left" | "right" = side === "left" ? "right" : "left";
-      const preferredRail = railX(next, preferred, width, contactLeft, obstacles);
-      const preferredX = preferredRail;
-      const sameX = railX(next, side, width, contactLeft, obstacles);
-      const gapClear =
-        preferredX != null &&
-        curveClear(x, breathTop, preferredX, breathBottom, obstacles, curvePad) &&
-        curveClear(x, breathTop, preferredX, breathBottom, contentBoxes(span, next), curvePad);
-      if (preferredX != null && gapClear) {
-        nextSide = preferred;
-        nextX = preferredX;
-      } else if (sameX != null) {
-        nextX = sameX;
-      } else {
-        const other: "left" | "right" = side === "left" ? "right" : "left";
-        const otherX = railX(next, other, width, contactLeft, obstacles);
-        if (otherX != null) {
-          nextSide = other;
-          nextX = otherX;
-        }
-      }
-    } else if (next) {
-      const sameX = railX(next, side, width, contactLeft, obstacles);
-      if (sameX != null) nextX = sameX;
-      else {
-        const other: "left" | "right" = side === "left" ? "right" : "left";
-        const otherX = railX(next, other, width, contactLeft, obstacles);
-        if (otherX != null) {
-          nextSide = other;
-          nextX = otherX;
-        }
-      }
-    }
-
-    const wantsTurn = next != null && (nextSide !== side || Math.abs(nextX - x) > 2);
-    const switching =
-      wantsTurn &&
-      breath >= (single ? 40 : 52) &&
-      curveClear(x, breathTop, nextX, breathBottom, obstacles, curvePad) &&
-      curveClear(x, breathTop, nextX, breathBottom, contentBoxes(span, next), curvePad);
-    if (wantsTurn && !switching) {
-      nextSide = side;
-      nextX = x;
-    }
-    const railEnd = switching ? breathTop : next ? Math.max(y + 8, Math.min(breathBottom, next.contentTop - pad)) : end;
-    if (railEnd > y + 1) {
-      d += ` L ${x.toFixed(1)} ${railEnd.toFixed(1)}`;
-      y = railEnd;
-    }
-
-    if (!switching || !next) {
-      if (next && Math.abs(nextX - x) > 2) x = nextX;
-      return;
-    }
-
-    const c1y = breathTop + breath * 0.62;
-    const c2y = breathBottom - breath * 0.62;
-    d += ` C ${x.toFixed(1)} ${c1y.toFixed(1)}, ${nextX.toFixed(1)} ${c2y.toFixed(1)}, ${nextX.toFixed(1)} ${breathBottom.toFixed(1)}`;
+  const tryCross = (allowCovered: boolean) => {
+    const nextSide: "left" | "right" = side === "left" ? "right" : "left";
+    const nextSpan = spans.find((span) => span.bottom > y + 8) ?? spans[spans.length - 1];
+    const nextX = railFor(nextSide, nextSpan, width, contactLeft, obstacles);
+    if (Math.abs(nextX - x) < 8) return false;
+    const found = findCrossing(x, nextX, y + 8, end - 8, obstacles, curvePad, allowCovered);
+    if (!found) return false;
+    if (allowCovered && found.hits > 18 && crossings > 0) return false;
+    appendRail(found.y0);
+    d += cubicCommand(x, found.y0, nextX, found.y1, CROSS_HANDLE);
     x = nextX;
     side = nextSide;
-    y = breathBottom;
-  });
+    y = found.y1;
+    crossings += 1;
+    return true;
+  };
 
-  if (end > y + 1) d += ` L ${x.toFixed(1)} ${end.toFixed(1)}`;
+  if (allowTurns) {
+    while (y < end - 120 && tryCross(false)) {
+      if (crossings >= 6) break;
+    }
+    if (crossings < 2) {
+      while (crossings < 2 && y < end - 120 && tryCross(true)) {
+        /* second pass keeps a slow crossing when the clear corridor is shorter than the slope needs */
+      }
+    }
+  }
+
+  const last = spans[spans.length - 1];
+  if (width < 1024 && last?.id === "contato") {
+    const endX = x < width / 2 ? width - 6 : 6;
+    const height = heightForSlope(endX - x);
+    const y0 = Math.max(y + 8, end - height);
+    if (end - y0 >= height * 0.92 && peakSlope(x, y0, endX, end, CROSS_HANDLE) <= MAX_LATERAL_SLOPE) {
+      appendRail(y0);
+      d += cubicCommand(x, y0, endX, end, CROSS_HANDLE);
+      return d;
+    }
+  }
+
+  appendRail(end);
   return d;
 }
 
@@ -451,11 +508,17 @@ function samplePath(d: string) {
   }
   const end = points[points.length - 1];
   samples.push({ len: total, x: end.x, y: end.y });
+  for (let index = 1; index < samples.length; index += 1) {
+    if (samples[index].y <= samples[index - 1].y) samples[index].y = samples[index - 1].y + 0.01;
+  }
   return samples;
 }
 
-function lengthAtY(samples: PathSample[], targetY: number) {
-  if (samples.length === 0) return 0;
+function sampleAtY(samples: PathSample[], targetY: number): PathSample {
+  if (samples.length === 0) return { len: 0, x: 0, y: 0 };
+  if (targetY <= samples[0].y) return samples[0];
+  const last = samples[samples.length - 1];
+  if (targetY >= last.y) return last;
   let low = 0;
   let high = samples.length - 1;
   while (low < high) {
@@ -466,38 +529,29 @@ function lengthAtY(samples: PathSample[], targetY: number) {
   const next = samples[low];
   const prev = samples[Math.max(0, low - 1)];
   const span = next.y - prev.y;
-  if (Math.abs(span) < 0.001) return next.len;
+  if (Math.abs(span) < 0.001) return next;
   const t = Math.min(1, Math.max(0, (targetY - prev.y) / span));
-  return prev.len + (next.len - prev.len) * t;
+  return {
+    len: prev.len + (next.len - prev.len) * t,
+    x: prev.x + (next.x - prev.x) * t,
+    y: prev.y + (next.y - prev.y) * t,
+  };
 }
 
-function prefixPath(samples: PathSample[], drawn: number) {
-  if (samples.length === 0 || drawn <= 0) return "";
-  const end = pointAtLength(samples, drawn);
-  let d = `M ${samples[0].x.toFixed(1)} ${samples[0].y.toFixed(1)}`;
-  for (let index = 1; index < samples.length; index += 1) {
-    if (samples[index].len >= drawn) break;
-    d += ` L ${samples[index].x.toFixed(1)} ${samples[index].y.toFixed(1)}`;
-  }
-  d += ` L ${end.x.toFixed(1)} ${end.y.toFixed(1)}`;
-  return d;
-}
-
-function pointAtLength(samples: PathSample[], length: number) {
-  if (samples.length === 0) return { x: 0, y: 0 };
+function lengthAtY(path: SVGPathElement, targetY: number, total: number) {
+  if (total <= 0) return 0;
+  const start = path.getPointAtLength(0);
+  const finish = path.getPointAtLength(total);
+  if (targetY <= start.y) return 0;
+  if (targetY >= finish.y) return total;
   let low = 0;
-  let high = samples.length - 1;
-  while (low < high) {
-    const mid = (low + high) >> 1;
-    if (samples[mid].len < length) low = mid + 1;
+  let high = total;
+  for (let step = 0; step < 28; step += 1) {
+    const mid = (low + high) / 2;
+    if (path.getPointAtLength(mid).y < targetY) low = mid;
     else high = mid;
   }
-  const next = samples[low];
-  const prev = samples[Math.max(0, low - 1)];
-  const span = next.len - prev.len;
-  if (span < 0.001) return { x: next.x, y: next.y };
-  const t = Math.min(1, Math.max(0, (length - prev.len) / span));
-  return { x: prev.x + (next.x - prev.x) * t, y: prev.y + (next.y - prev.y) * t };
+  return high;
 }
 
 export function ScrollCurve() {
@@ -552,12 +606,19 @@ export function ScrollCurve() {
 
       if (spans.length === 0) return;
 
-      const start = width < 1024 ? 88 : 112;
-      const end = footer ? docTop(footer) + (footer as HTMLElement).offsetHeight - 36 : height - 48;
+      const mark = document.querySelector(".footer-wordmark");
+      const end = mark instanceof HTMLElement
+        ? layoutTop(mark) + mark.offsetHeight * 0.42
+        : footer
+          ? docTop(footer) + 24
+          : height - 48;
+      const start = Math.max(8, end - pageMaxScroll());
       let d = buildPath(width, spans, start, end, obstacles, contactLeft);
-      if (d && pathHits(d, obstacles, 3)) {
+      const contato = spans.find((span) => span.id === "contato");
+      const beforeContact = contato ? obstacles.filter((box) => box.bottom < contato.top - 2) : obstacles;
+      if (d && pathHits(d, beforeContact, 3)) {
         const straight = buildPath(width, spans, start, end, obstacles, contactLeft, false);
-        if (straight && !pathHits(straight, obstacles, 3)) d = straight;
+        if (straight && !pathHits(straight, beforeContact, 3)) d = straight;
       }
       if (!d) return;
       const view = window.innerHeight;
@@ -619,7 +680,8 @@ export function ScrollCurve() {
 
     const samples = samplePath(box.d);
     samplesRef.current = samples;
-    const length = samples[samples.length - 1]?.len || path.getTotalLength();
+    path.setAttribute("d", box.d);
+    const length = path.getTotalLength() || samples[samples.length - 1]?.len || 0;
     pathLenRef.current = length;
     base.style.strokeDasharray = "";
     path.style.transition = "none";
@@ -630,6 +692,7 @@ export function ScrollCurve() {
 
     const showFull = () => {
       path.setAttribute("d", box.d);
+      path.style.strokeDasharray = "";
       if (tipRef.current) tipRef.current.style.opacity = "0";
     };
 
@@ -637,34 +700,25 @@ export function ScrollCurve() {
     for (const id of SECTION_IDS) {
       const section = document.getElementById(id);
       if (!section) continue;
-      const enterY = docTop(section) + 36;
-      const at = lengthAtY(samples, enterY);
-      const point = pointAtLength(samples, Math.min(length, at));
+      const enterY = docTop(section);
+      const point = sampleAtY(samples, enterY);
       nodes.push({ id, x: point.x, y: point.y, enterY });
     }
-    const footer = document.querySelector("footer");
-    if (footer) {
-      const point = pointAtLength(samples, length);
-      nodes.push({ id: "footer", x: point.x, y: point.y, enterY: docTop(footer) });
-    }
     nodesRef.current = nodes;
-
-    const radius = box.width < 1024 ? 3 : 4.5;
-    group.replaceChildren(
-      ...nodes.map((node) => {
-        const circle = document.createElementNS("http://www.w3.org/2000/svg", "circle");
-        circle.setAttribute("cx", node.x.toFixed(1));
-        circle.setAttribute("cy", node.y.toFixed(1));
-        circle.setAttribute("r", String(radius));
-        circle.setAttribute("class", "guide-node");
-        circle.dataset.node = node.id;
-        return circle;
-      })
-    );
+    group.replaceChildren();
+    for (const node of nodes) {
+      const circle = document.createElementNS("http://www.w3.org/2000/svg", "circle");
+      circle.setAttribute("class", "guide-node");
+      circle.dataset.node = node.id;
+      circle.setAttribute("cx", node.x.toFixed(1));
+      circle.setAttribute("cy", node.y.toFixed(1));
+      circle.setAttribute("r", box.width < 1024 ? "3.4" : "4.4");
+      group.appendChild(circle);
+    }
 
     const paint = (scroll: number, max: number) => {
+      let tipY = 0;
       try {
-        const progress = Math.min(1, Math.max(0, scroll / Math.max(1, max)));
         const liveLength = pathLenRef.current || length;
         const liveSamples = samplesRef.current;
         if (!liveLength || liveSamples.length === 0) {
@@ -673,18 +727,26 @@ export function ScrollCurve() {
         }
         const startY = liveSamples[0].y;
         const endY = liveSamples[liveSamples.length - 1].y;
-        const targetY = progress >= 0.999 ? endY : startY + (endY - startY) * progress;
-        const drawn = reduce ? liveLength : Math.min(liveLength, Math.max(0, lengthAtY(liveSamples, targetY)));
+        const limit = Math.max(1, max);
+        let targetY = scroll + startY;
+        if (scroll <= 0.5) targetY = startY;
+        else if (scroll >= limit - 0.5) targetY = endY;
+        else targetY = Math.min(endY, Math.max(startY, targetY));
+        const hit = sampleAtY(liveSamples, targetY);
+        const point = reduce ? sampleAtY(liveSamples, endY) : hit;
+        tipY = point.y;
         const scene = sceneRef.current;
         if (scene) scene.setAttribute("transform", `translate(0 ${-scroll})`);
-        path.setAttribute("d", reduce || progress >= 0.999 ? box.d : prefixPath(samplesRef.current, drawn));
+        path.setAttribute("d", box.d);
+        const drawn = reduce || scroll >= limit - 0.5 ? liveLength : lengthAtY(path, point.y, liveLength);
+        path.style.strokeDasharray = `${drawn} ${liveLength}`;
+        path.style.strokeDashoffset = "0";
 
         const tip = tipRef.current;
         if (tip) {
-          const point = pointAtLength(samplesRef.current, drawn);
           tip.style.transition = "none";
           tip.setAttribute("transform", `translate(${point.x} ${point.y})`);
-          tip.style.opacity = reduce || progress >= 0.995 ? "0" : "1";
+          tip.style.opacity = reduce ? "0" : "1";
         }
       } catch {
         showFull();
@@ -694,8 +756,7 @@ export function ScrollCurve() {
       group.querySelectorAll<SVGCircleElement>(".guide-node").forEach((circle) => {
         const node = nodesRef.current.find((item) => item.id === circle.dataset.node);
         if (!node) return;
-        const section = node.id === "footer" ? document.querySelector("footer") : document.getElementById(node.id);
-        const lit = reduce || (section ? section.getBoundingClientRect().top <= window.innerHeight * 0.85 : false);
+        const lit = reduce || tipY + 0.5 >= node.enterY;
         const wasLit = circle.classList.contains("is-lit");
         circle.classList.toggle("is-lit", lit);
         if (lit && !wasLit && !reduce) {
@@ -707,10 +768,9 @@ export function ScrollCurve() {
       });
     };
 
-    paint(window.scrollY, Math.max(1, document.documentElement.scrollHeight - window.innerHeight));
     document.getElementById("energon-guide-boot")?.remove();
-    const unsubscribe = subscribeScroll(() => {
-      paint(window.scrollY, Math.max(1, document.documentElement.scrollHeight - window.innerHeight));
+    const unsubscribe = subscribeScroll((frame) => {
+      paint(frame.scroll, frame.max);
     });
     return unsubscribe;
   }, [box.d, box.width, reduce]);
@@ -721,7 +781,7 @@ export function ScrollCurve() {
     <svg
       ref={svgRef}
       data-guide=""
-      className="pointer-events-none fixed left-0 top-0 z-[20] overflow-visible"
+      className="pointer-events-none fixed left-0 top-0 z-[1] overflow-visible"
       width={box.width}
       height={box.view || box.height}
       viewBox={`0 0 ${box.width} ${box.view || box.height}`}
@@ -751,6 +811,7 @@ export function ScrollCurve() {
           stroke="#d7e6f7"
           strokeWidth={box.width < 1024 ? 1.75 : 2}
           strokeLinecap="round"
+          strokeLinejoin="round"
           opacity={0.72}
         />
         <path
@@ -760,6 +821,7 @@ export function ScrollCurve() {
           stroke="url(#energon-guide)"
           strokeWidth={box.width < 1024 ? 1.5 : 1.75}
           strokeLinecap="round"
+          strokeLinejoin="round"
         />
         <g ref={nodeGroupRef} />
         <g ref={tipRef} style={{ opacity: 0 }}>

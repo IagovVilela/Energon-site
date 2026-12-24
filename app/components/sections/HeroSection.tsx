@@ -18,7 +18,7 @@ interface HeroSectionProps {
 }
 
 export function HeroSection({ config }: HeroSectionProps) {
-  const { t } = useLanguage();
+  const { t, language } = useLanguage();
 
   useEffect(() => {
     document.documentElement.dataset.motion = "ready";
@@ -53,7 +53,7 @@ export function HeroSection({ config }: HeroSectionProps) {
 
           <div className="copy-rise relative z-10 mt-5 max-w-[37.5rem] lg:absolute lg:bottom-[6rem] lg:right-[6.25rem] lg:mt-0 lg:w-[min(34rem,40vw)]">
             <p className="text-[clamp(1rem,0.95rem+0.2vw,1.125rem)] font-light leading-[1.5] text-[#e8edf5]">
-              {config?.heroDescription || t("hero.subtitle")}
+              {language === "en" ? t("hero.subtitle") : (config?.heroDescription || t("hero.subtitle"))}
             </p>
             <div className="mt-5 flex flex-col items-stretch gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:gap-4">
               <Link id="hero-quote" href="#contato" className="site-cta w-full sm:w-auto">

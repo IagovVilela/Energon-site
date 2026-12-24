@@ -9,6 +9,7 @@ import { SiteNav } from "@/app/components/SiteNav";
 import { SiteFooter } from "@/app/components/SiteFooter";
 import { EnvironmentContact } from "@/app/components/environments/EnvironmentContact";
 import { whatsappHref } from "@/lib/contact-links";
+import { PROCESS_MARKS } from "@/app/components/environments/ProcessMarks";
 import {
   pick,
   SEGMENT_ENVS,
@@ -42,22 +43,42 @@ export function EnvironmentPage({ env }: { env: Environment }) {
   }, [env.slug]);
 
   useEffect(() => {
-    document.title = env.metaTitle;
+    document.title = language === "en" ? `${title} | Energon` : env.metaTitle;
     const meta = document.querySelector('meta[name="description"]');
-    if (meta) meta.setAttribute("content", env.metaDescription);
-  }, [env.metaDescription, env.metaTitle, language]);
+    if (meta) meta.setAttribute("content", language === "en" ? t(env.descKey) : env.metaDescription);
+  }, [env.descKey, env.metaDescription, env.metaTitle, language, title]);
+
+  useEffect(() => {
+    const sources = [env.image, env.proof.image, env.recommended?.image, ...env.points.map((item) => item.image)].filter(
+      (src): src is string => Boolean(src)
+    );
+    sources.forEach((src) => {
+      const image = new window.Image();
+      image.src = src;
+      if (image.decode) image.decode().catch(() => undefined);
+    });
+  }, [env]);
 
   return (
     <CinematicPage>
-      <main className="theme-agency light relative min-h-screen pb-8" style={{ background: env.theme.page, color: env.theme.ink }}>
+      <main className="theme-agency light relative min-h-screen pb-28 md:pb-8" style={{ background: env.theme.page, color: env.theme.ink }}>
         <SiteNav />
 
         <section className="relative px-5 pb-28 pt-32 lg:px-8" style={{ background: env.theme.hero }}>
           <div className="mx-auto grid max-w-[1200px] items-center gap-10 lg:grid-cols-2">
             <div>
               <p className="text-[15px] text-white/85">{pick(env.eyebrow, language)}</p>
-              <h1 className="env-title-mask mt-4 font-display text-[clamp(2.6rem,8vw,5.4rem)] font-medium uppercase leading-[0.9] tracking-[-0.03em] text-white">
-                <span>{title}</span>
+              <h1 className="mt-4 font-display text-[clamp(2.6rem,8vw,5.4rem)] font-medium uppercase leading-[1.02] tracking-[-0.03em] text-white">
+                {title.split(/\s+/).reduce<string[]>((lines, word) => {
+                  const last = lines[lines.length - 1];
+                  if (!last || `${last} ${word}`.length > 18) lines.push(word);
+                  else lines[lines.length - 1] = `${last} ${word}`;
+                  return lines;
+                }, []).map((line) => (
+                  <span key={line} className="env-title-mask">
+                    <span>{line}</span>
+                  </span>
+                ))}
               </h1>
               <p className="mt-5 max-w-xl text-[18px] font-light leading-[1.5] text-[#e8edf5]">{pick(env.line, language)}</p>
               <div className="mt-8 flex flex-wrap gap-3">
@@ -83,7 +104,7 @@ export function EnvironmentPage({ env }: { env: Environment }) {
                   alt={pick(env.imageAlt, language)}
                   width={env.aspect === "16 / 10" ? 1600 : 1280}
                   height={env.aspect === "16 / 10" ? 1000 : 960}
-                  className="h-full w-full object-contain object-center"
+                  className="h-full w-full object-cover object-center"
                   fetchPriority="high"
                 />
               </div>
@@ -107,15 +128,24 @@ export function EnvironmentPage({ env }: { env: Environment }) {
 
         {env.kind === "segment" && env.recommended ? (
           <section className="mx-auto max-w-[1200px] px-5 pb-6 pt-24 lg:px-8">
-            <a href={env.recommended.href} className="flex flex-col gap-3 rounded-[24px] p-6 md:flex-row md:items-center md:justify-between" style={{ background: env.theme.surface }}>
+            <a href={env.recommended.href} className="grid gap-5 rounded-[24px] p-6 md:grid-cols-[minmax(0,1fr)_minmax(0,18rem)] md:items-center" style={{ background: env.theme.surface }}>
               <span>
                 <span className="block text-[14px]" style={{ color: env.theme.muted }}>
                   {language === "pt" ? "Serviço recomendado" : "Recommended service"}
                 </span>
                 <span className="mt-1 block text-[28px] font-medium">{t(env.recommended.titleKey)}</span>
                 <span className="mt-1 block text-[16px] font-light" style={{ color: env.theme.muted }}>{t(env.recommended.lineKey)}</span>
+                <span className="mt-2 block text-[15px] font-medium" style={{ color: env.theme.accent }}>{t("house.open")}</span>
+                <span className="mt-2 block text-[13px]" style={{ color: env.theme.accent }}>{t("house.signature")}</span>
               </span>
-              <span className="text-[15px] font-medium" style={{ color: env.theme.accent }}>{t("house.open")}</span>
+              <span className="relative block aspect-[4/3] overflow-hidden rounded-[18px]" style={{ background: env.theme.frame }}>
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src={env.recommended.image}
+                  alt={pick(env.recommended.imageAlt, language)}
+                  className="h-full w-full object-cover object-center"
+                />
+              </span>
             </a>
           </section>
         ) : null}
@@ -147,7 +177,7 @@ export function EnvironmentPage({ env }: { env: Environment }) {
           </div>
           <figure className="overflow-hidden rounded-[24px]" style={{ background: env.theme.frame, aspectRatio: env.aspect }}>
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={point?.image ?? env.image} alt={point ? pick(point.title, language) : pick(env.imageAlt, language)} className="h-full w-full object-contain object-center" />
+            <img src={point?.image ?? env.image} alt={point ? pick(point.title, language) : pick(env.imageAlt, language)} className="h-full w-full object-cover object-center" />
           </figure>
         </section>
 
@@ -173,13 +203,18 @@ export function EnvironmentPage({ env }: { env: Environment }) {
             {language === "pt" ? "Como trabalhamos" : "How we work"}
           </h2>
           <div className="mt-8 grid gap-4 md:grid-cols-2">
-            {env.process.map((step, index) => (
-              <article key={step.title.pt} tabIndex={0} className="env-process-card rounded-[22px] p-6 outline-none" style={{ background: env.theme.surface }}>
-                <span className={`mb-4 block h-16 w-16 rounded-[18px] bg-[linear-gradient(135deg,#22d3ee,#2563eb_55%,#7c3aed)] ${index % 2 === 0 ? "" : "rotate-6"}`} aria-hidden />
-                <h3 className="text-[20px] font-medium">{pick(step.title, language)}</h3>
-                <p className="env-process-desc mt-2 text-[16px] font-light leading-[1.5]" style={{ color: env.theme.muted }}>{pick(step.body, language)}</p>
-              </article>
-            ))}
+            {env.process.map((step, index) => {
+              const Mark = PROCESS_MARKS[index] ?? PROCESS_MARKS[0];
+              return (
+                <article key={step.title.pt} tabIndex={0} className="env-process-card rounded-[22px] p-6 outline-none" style={{ background: env.theme.surface }}>
+                  <span className={`mb-4 grid h-16 w-16 place-items-center rounded-[18px] bg-[linear-gradient(135deg,#22d3ee,#2563eb_55%,#7c3aed)] ${index % 2 === 0 ? "" : "rotate-6"}`} aria-hidden>
+                    <Mark className={`h-9 w-9 ${index % 2 === 0 ? "" : "-rotate-6"}`} />
+                  </span>
+                  <h3 className="text-[20px] font-medium">{pick(step.title, language)}</h3>
+                  <p className="env-process-desc mt-2 text-[16px] font-light leading-[1.5]" style={{ color: env.theme.muted }}>{pick(step.body, language)}</p>
+                </article>
+              );
+            })}
           </div>
         </section>
 
@@ -188,9 +223,9 @@ export function EnvironmentPage({ env }: { env: Environment }) {
             {language === "pt" ? "Prova real" : "Real proof"}
           </h2>
           <figure className="mt-8 overflow-hidden rounded-[28px]" style={{ background: env.theme.frame }}>
-            <div style={{ aspectRatio: env.kind === "service" ? "16 / 10" : env.aspect }}>
+            <div style={{ aspectRatio: env.aspect }}>
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={env.proof.image} alt={pick(env.proof.label, language)} className="h-full w-full object-contain object-center" />
+              <img src={env.proof.image} alt={pick(env.proof.label, language)} className="h-full w-full object-cover object-center" />
             </div>
             <figcaption className="px-5 py-4 text-[15px]" style={{ background: env.theme.surface, color: env.theme.muted }}>
               {kindLabel(env.proof.kind, language)} · {pick(env.proof.label, language)}

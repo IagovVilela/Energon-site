@@ -7,53 +7,54 @@ export interface ServiceShot {
   mobile?: string;
 }
 
+const PRINT = "/images/energon/prints";
+
 export const SERVICE_SHOTS: Record<ShotKey, ServiceShot> = {
   barber: {
     key: "barber",
     title: "BARBERNEGON",
-    desktop: "/images/energon/servicos/barbernegon-desktop.png",
-    mobile: "/images/energon/servicos/barbernegon-mobile.png",
+    desktop: `${PRINT}/print-projeto-barbernegon.webp`,
   },
   clinic: {
     key: "clinic",
     title: "Gestor de Consultas",
-    desktop: "/images/energon/servicos/gestor-consulta-desktop.png",
+    desktop: `${PRINT}/print-projeto-gestor-consulta.webp`,
   },
   pages: {
     key: "pages",
     title: "Enerpages",
-    desktop: "/images/energon/servicos/servico-enerpages.webp",
+    desktop: `${PRINT}/print-projeto-enerpages.webp`,
   },
   review: {
     key: "review",
     title: "Review WEB",
-    desktop: "/images/energon/servicos/reviewweb-desktop.png",
-    mobile: "/images/energon/servicos/reviewweb-mobile.png",
+    desktop: `${PRINT}/print-projeto-review-web.webp`,
   },
   gringo: {
     key: "gringo",
-    title: "Gringotell",
-    desktop: "/images/energon/servicos/gringotell-desktop.png",
+    title: "GringoTell",
+    desktop: `${PRINT}/print-projeto-gringotell.webp`,
   },
   portfolio: {
     key: "portfolio",
     title: "Portfólio",
-    desktop: "/images/energon/servicos/portfolio-desktop.png",
+    desktop: `${PRINT}/print-projeto-portfolio-iago-vilela-ventura.webp`,
   },
   learn: {
     key: "learn",
     title: "Aprenda Aqui",
-    desktop: "/images/energon/servicos/aprendaaqui-desktop.png",
+    desktop: `${PRINT}/print-projeto-aprenda-aqui.webp`,
   },
 };
 
 export function visualForProjectTitle(title: string): { desktop: string; mobile?: string } | undefined {
   const value = title.toLowerCase();
   if (value.includes("barber") || value.includes("barbe")) return SERVICE_SHOTS.barber;
-  if (value.includes("gastos") || value.includes("financ")) return { desktop: "/images/energon/servicos/servico-gastos.png" };
-  if (value.includes("treino") || value.includes("personal")) return undefined;
+  if (value.includes("gastos") || value.includes("financ")) return { desktop: `${PRINT}/print-projeto-gestor-de-gastos.webp` };
+  if (value.includes("treino") || value.includes("personal")) return { desktop: `${PRINT}/print-projeto-painel-personal-trainer.webp` };
   if (value.includes("consulta") || value.includes("clinic")) return SERVICE_SHOTS.clinic;
   if (value.includes("review")) return SERVICE_SHOTS.review;
+  if (value.includes("enterprise")) return { desktop: `${PRINT}/print-projeto-aprenda-aqui-enterprise.webp` };
   if (value.includes("aprenda")) return SERVICE_SHOTS.learn;
   if (value.includes("enerpage")) return SERVICE_SHOTS.pages;
   if (value.includes("gringo")) return SERVICE_SHOTS.gringo;
@@ -66,6 +67,8 @@ export const SERVICE_LOGOS = {
   clinic: "/images/energon/logos/gestor.png",
   pages: "/images/energon/logos/enerpages-mark.png",
   learn: "/images/energon/logos/aprenda-aqui.png",
+  enterprise: "/images/energon/logos/logo-aprenda-enterprise.svg",
+  gringo: "/images/energon/logos/logo-gringotell.png",
 } as const;
 
 export const ORBIT_LOGOS = {
@@ -85,41 +88,69 @@ export const HOUSE_SHOTS = {
   barber: {
     key: "barber" as const,
     title: "BARBERNEGON",
-    desktop: "/images/energon/servicos/servico-barbernegon.webp",
+    desktop: `${PRINT}/print-barbernegon.webp`,
     composed: true,
   },
   clinic: {
     key: "clinic" as const,
     title: "Gestor de Consultas",
-    desktop: "/images/energon/servicos/servico-gestor-de-consultas.webp",
+    desktop: `${PRINT}/print-gestor-de-consultas.webp`,
     composed: true,
   },
   pages: {
     key: "pages" as const,
     title: "Enerpages",
-    desktop: "/images/energon/servicos/servico-enerpages.webp",
+    desktop: `${PRINT}/print-enerpages.webp`,
     composed: true,
   },
   learn: {
     key: "learn" as const,
     title: "Aprenda Aqui",
-    desktop: "/images/energon/servicos/servico-aprenda-aqui.webp",
+    desktop: `${PRINT}/print-aprenda-aqui.webp`,
+    composed: true,
+  },
+  enterprise: {
+    key: "enterprise" as const,
+    title: "Aprenda Aqui Enterprise",
+    desktop: `${PRINT}/print-projeto-aprenda-aqui-enterprise.webp`,
+    composed: true,
+  },
+  gringo: {
+    key: "gringo" as const,
+    title: "GringoTell",
+    desktop: `${PRINT}/print-projeto-gringotell.webp`,
     composed: true,
   },
   custom: {
     key: "custom" as const,
     title: "Sistemas sob medida",
-    desktop: "/images/energon/servicos/servico-sistemas-sob-medida.webp",
+    desktop: `${PRINT}/print-sistemas-sob-medida.webp`,
     composed: true,
   },
 } as const;
 
+export const BARBER_PANEL_SHOT = `${PRINT}/print-barbernegon-painel.webp`;
+export const BARBER_BOOKING_SHOT = `${PRINT}/print-segmento-barbearias.webp`;
+
+export const PROJECT_SHOTS = {
+  barber: `${PRINT}/print-projeto-barbernegon.webp`,
+  clinic: `${PRINT}/print-projeto-gestor-consulta.webp`,
+  pages: `${PRINT}/print-projeto-enerpages.webp`,
+  learn: `${PRINT}/print-projeto-aprenda-aqui.webp`,
+  enterprise: `${PRINT}/print-projeto-aprenda-aqui-enterprise.webp`,
+  gringo: `${PRINT}/print-projeto-gringotell.webp`,
+  custom: `${PRINT}/print-projeto-gestor-de-gastos.webp`,
+  review: `${PRINT}/print-projeto-review-web.webp`,
+  portfolio: `${PRINT}/print-projeto-portfolio-iago-vilela-ventura.webp`,
+  treino: `${PRINT}/print-projeto-painel-personal-trainer.webp`,
+} as const;
+
 export const SEGMENT_SHOTS = {
-  barber: { src: "/images/energon/fotos/segment-barbearia.jpg", kind: "photo" as const, fit: "cover" as const },
-  clinic: { src: "/images/energon/segmentos/clinicas-saude.webp", kind: "photo" as const, fit: "cover" as const },
-  law: { src: "/images/energon/segmentos/advogados.webp", kind: "illustration" as const, fit: "contain" as const },
-  shop: { src: "/images/energon/segmentos/lojas-comercio.webp", kind: "example" as const, fit: "contain" as const },
-  provider: { src: "/images/energon/segmentos/prestadores-servico.webp", kind: "example" as const, fit: "contain" as const },
+  barber: { src: `${PRINT}/print-segmento-barbearias.webp`, kind: "screen" as const, fit: "cover" as const },
+  clinic: { src: `${PRINT}/print-segmento-clinicas.webp`, kind: "screen" as const, fit: "cover" as const },
+  law: { src: `${PRINT}/print-segmento-advogados.webp`, kind: "screen" as const, fit: "cover" as const },
+  shop: { src: `${PRINT}/print-segmento-lojas.webp`, kind: "screen" as const, fit: "cover" as const },
+  provider: { src: `${PRINT}/print-segmento-prestadores.webp`, kind: "screen" as const, fit: "cover" as const },
 } as const;
 
 export const PORTFOLIO_SHOTS: ServiceShot[] = [
@@ -141,12 +172,11 @@ export const ECOSYSTEM_SHOTS: Record<string, ServiceShot & { illustration?: bool
 };
 
 export const SEGMENT_PHOTOS = [
-  "/images/energon/servicos/barbernegon-desktop.png",
-  "/images/energon/servicos/servico-enerpages.webp",
-  "/images/energon/servicos/gestor-consulta-desktop.png",
-  "/images/energon/servicos/reviewweb-desktop.png",
-  "/images/energon/servicos/gringotell-desktop.png",
-  "/images/energon/servicos/portfolio-desktop.png",
+  SEGMENT_SHOTS.barber.src,
+  SEGMENT_SHOTS.clinic.src,
+  SEGMENT_SHOTS.law.src,
+  SEGMENT_SHOTS.shop.src,
+  SEGMENT_SHOTS.provider.src,
 ] as const;
 
 export const TESTIMONIAL_AVATARS = [

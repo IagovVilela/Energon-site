@@ -5,7 +5,12 @@ import { useLanguage } from "@/app/contexts/LanguageContext";
 import { SectionShell } from "@/app/components/layout/SectionShell";
 import { useScrollClock } from "@/app/hooks/useScrollClock";
 
-const KEYS = ["1", "2", "3", "4"] as const;
+const PAIRS = [
+  { pain: "1", outcome: "1" },
+  { pain: "2", outcome: "4" },
+  { pain: "3", outcome: "3" },
+  { pain: "4", outcome: "2" },
+] as const;
 
 export function HeroOutcomeBridge() {
   const { t } = useLanguage();
@@ -49,11 +54,11 @@ export function HeroOutcomeBridge() {
       </div>
 
       <div className="grid gap-4">
-        {KEYS.map((key, index) => {
+        {PAIRS.map((pair, index) => {
           const selected = index === active;
           return (
             <article
-              key={key}
+              key={pair.pain}
               ref={(node) => {
                 itemRefs.current[index] = node;
               }}
@@ -63,13 +68,13 @@ export function HeroOutcomeBridge() {
             >
               <p className={`flex min-w-0 items-start gap-3 overflow-hidden text-[16px] font-light leading-[1.5] ${selected ? "text-[#243044]" : "text-[#3a4a63]"}`}>
                 <span className="mt-2 h-2 w-2 shrink-0 rounded-full bg-[#2563eb]" aria-hidden />
-                <span className="min-w-0 break-words">{t(`bridge.pain${key}`)}</span>
+                <span className="min-w-0 break-words">{t(`bridge.pain${pair.pain}`)}</span>
               </p>
               <h3 className={`min-w-0 overflow-hidden break-words font-display text-[28px] leading-[1.15] transition-colors duration-500 lg:text-[34px] ${selected ? "text-[#0b1220]" : "text-[#3a4a63]"}`}>
-                {t(`bridge.outcome${key}.title`)}
+                {t(`bridge.outcome${pair.outcome}.title`)}
               </h3>
               <p className={`min-w-0 overflow-hidden break-words rounded-xl px-3 py-2 text-[16px] font-light leading-[1.5] transition-colors duration-500 ${selected ? "bg-[#d6f3fb] text-[#243044]" : "text-[#3a4a63]"}`}>
-                {t(`bridge.outcome${key}.desc`)}
+                {t(`bridge.outcome${pair.outcome}.desc`)}
               </p>
             </article>
           );

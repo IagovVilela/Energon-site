@@ -34,11 +34,21 @@ function anchorPlace(): SavedPlace {
   };
 }
 
+function navClearance() {
+  const header = document.querySelector("header");
+  const bottom = header?.getBoundingClientRect().bottom ?? 96;
+  return Math.max(104, Math.round(bottom + 18));
+}
+
 function applyPlace(place: SavedPlace) {
   const section = place.id === "footer" ? document.querySelector("footer") : place.id ? document.getElementById(place.id) : null;
   if (section) {
     const delta = section.getBoundingClientRect().top - place.top;
     window.scrollTo(0, Math.max(0, window.scrollY + delta));
+    const heading = section.querySelector("h1, h2");
+    const headingTop = heading ? heading.getBoundingClientRect().top : section.getBoundingClientRect().top;
+    const clear = navClearance();
+    if (headingTop < clear) window.scrollTo(0, Math.max(0, window.scrollY + headingTop - clear));
     publishScroll(window.scrollY);
     return;
   }

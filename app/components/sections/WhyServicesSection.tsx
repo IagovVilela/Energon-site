@@ -6,7 +6,7 @@ import { useLanguage } from "@/app/contexts/LanguageContext";
 import { useScrollClock } from "@/app/hooks/useScrollClock";
 import { HOUSE_SHOTS } from "@/lib/energon-shots";
 
-const BARBER_SHOT = "/images/energon/servicos/servico-barbernegon-agendamento.webp";
+const BARBER_SHOT = HOUSE_SHOTS.barber.desktop;
 const CLINIC_SHOT = HOUSE_SHOTS.clinic.desktop;
 const IAGO_SHOT = "/images/energon/fotos/iago.jpg";
 
@@ -37,37 +37,30 @@ function WhyVisual({ itemKey, active }: { itemKey: WhyKey; active: boolean }) {
         // eslint-disable-next-line @next/next/no-img-element
         <img
           src={BARBER_SHOT}
-          alt={active ? "BARBERNEGON pronto para agendar" : ""}
-          className="h-full w-full object-contain object-center"
+          alt={active ? t("why.barberAlt") : ""}
+          className="h-full w-full object-cover object-center"
         />
       );
     case "calm":
       return (
-        <figure className="flex h-full w-full flex-col">
+        <figure className="h-full w-full">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
             src={CLINIC_SHOT}
-            alt={active ? "Gestor de Consultas com as informações do paciente num lugar só" : ""}
-            className="min-h-0 w-full flex-1 object-contain object-center"
+            alt={active ? t("why.clinicAlt") : ""}
+            className="h-full w-full object-cover object-center"
           />
-          <figcaption className="pt-2 text-center text-[12px] font-medium text-[#2563eb]">Gestor de Consultas</figcaption>
         </figure>
       );
     case "grow":
       return (
-        <div className="flex h-full w-full flex-col bg-[#f5f8fc] px-3 pb-3 pt-3 sm:px-4 sm:pb-4">
-          <div className="grid min-h-0 flex-1 grid-cols-2 gap-2 sm:gap-3">
-            {SERVICE_FRAMES.map((frame) => (
-              <figure key={frame.key} className="flex min-h-0 flex-col overflow-hidden rounded-[16px] bg-white">
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={frame.src} alt="" className="min-h-0 w-full flex-1 object-contain object-center" />
-                <figcaption className="px-2 py-1.5 text-center text-[11px] font-medium text-[#0b1220] sm:text-[12px]">
-                  {t(frame.title)}
-                </figcaption>
-              </figure>
-            ))}
-          </div>
-          <p className="mt-2 text-center text-[12px] text-[#2563eb] sm:text-[13px]">{t("house.signature")}</p>
+        <div className="grid h-full w-full grid-cols-2 gap-1 bg-[#f5f8fc]">
+          {SERVICE_FRAMES.map((frame) => (
+            <figure key={frame.key} className="relative min-h-0 overflow-hidden">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={frame.src} alt={t(frame.title)} className="h-full w-full object-cover object-center" />
+            </figure>
+          ))}
         </div>
       );
     case "idea":
@@ -165,7 +158,7 @@ export function WhyServicesSection() {
         <div className="grid gap-10">
           {ITEMS.map((item) => (
             <article key={item.key} className="border-t border-[var(--ink)]/10 pt-6">
-                <div className="relative mb-4 aspect-[4/3] overflow-hidden rounded-[24px] bg-[#eef3fa] p-3">
+                <div className="relative mb-4 aspect-[4/3] overflow-hidden rounded-[24px] bg-[#eef3fa]">
                 <WhyVisual itemKey={item.key} active />
               </div>
               <h4 className="text-[22px] font-medium text-[var(--ink)]">{t(item.title)}</h4>
@@ -194,7 +187,7 @@ export function WhyServicesSection() {
           className="sticky top-16 z-20 -mx-4 bg-[var(--page)] px-4 pb-3 pt-2 lg:top-28 lg:mx-0 lg:px-0 lg:pb-0 lg:pt-0"
         >
           <div
-            className="relative mx-auto h-[34vh] w-full overflow-hidden rounded-[28px] bg-[#eef3fa] p-3 shadow-[0_24px_50px_-32px_rgba(37,99,235,0.35)] lg:aspect-[4/3] lg:h-auto lg:max-h-[min(68vh,38rem)] lg:p-4"
+            className="relative mx-auto aspect-[4/3] w-full overflow-hidden rounded-[28px] bg-[#eef3fa] shadow-[0_24px_50px_-32px_rgba(37,99,235,0.35)] lg:max-h-[min(68vh,38rem)]"
             data-why-card={current.key}
           >
             {ITEMS.map((item) => {
@@ -202,7 +195,7 @@ export function WhyServicesSection() {
               return (
                 <div
                   key={item.key}
-                  className="absolute inset-3 lg:inset-4"
+                  className="absolute inset-0"
                   aria-hidden={!selected}
                   style={{
                     opacity: selected ? 1 : 0,

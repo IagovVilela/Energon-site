@@ -13,12 +13,16 @@ const ORBIT_ITEMS = [
   { key: "pages", src: ORBIT_LOGOS.pages, alt: "Enerpages", size: 148, radius: 36, angle: 46, href: SERVICE_HREF.pages, tone: "light" },
   { key: "clinic", src: ORBIT_LOGOS.clinic, alt: "Gestor de Consultas", size: 156, radius: 41, angle: 86, href: SERVICE_HREF.clinic, tone: "light" },
   { key: "learn", src: ORBIT_LOGOS.learn, alt: "Aprenda Aqui", size: 140, radius: 35, angle: 126, href: SERVICE_HREF.learn, tone: "dark" },
-  { key: "portfolio", src: ORBIT_LOGOS.portfolio, alt: "Portfólio", size: 152, radius: 39, angle: 166, href: "#portfolio", tone: "dark" },
+  { key: "portfolio", src: ORBIT_LOGOS.portfolio, altKey: "nav.portfolio", size: 152, radius: 39, angle: 166, href: "#portfolio", tone: "dark" },
   { key: "gastos", src: ORBIT_LOGOS.gastos, alt: "Gestor de Gastos", size: 144, radius: 36, angle: 206, href: "#portfolio", tone: "dark" },
   { key: "review", src: ORBIT_LOGOS.review, alt: "Review WEB", size: 152, radius: 41, angle: 246, href: "#portfolio", tone: "dark" },
-  { key: "gringo", src: ORBIT_LOGOS.gringo, alt: "GringoTell", size: 146, radius: 36, angle: 290, href: "#portfolio", tone: "dark" },
-  { key: "custom", src: ORBIT_LOGOS.custom, alt: "Sistemas sob medida", size: 140, radius: 38, angle: 330, href: SERVICE_HREF.custom, tone: "dark" },
+  { key: "gringo", src: ORBIT_LOGOS.gringo, alt: "GringoTell", size: 146, radius: 36, angle: 290, href: SERVICE_HREF.gringo, tone: "dark" },
+  { key: "custom", src: ORBIT_LOGOS.custom, altKey: "house.custom.title", size: 140, radius: 38, angle: 330, href: SERVICE_HREF.custom, tone: "dark" },
 ] as const;
+
+function orbitLabel(item: (typeof ORBIT_ITEMS)[number], t: (key: string) => string) {
+  return "altKey" in item ? t(item.altKey) : item.alt;
+}
 
 export function ProofOrbitSection() {
   const { t } = useLanguage();
@@ -107,7 +111,7 @@ export function ProofOrbitSection() {
                     item.tone === "light" ? "bg-[#f4f1ea]" : "bg-black"
                   } ${highlighted ? "scale-110 shadow-[0_24px_48px_-16px_rgba(37,99,235,0.55)]" : ""}`}
                 >
-                  <Image src={item.src} alt={item.alt} fill className="object-contain object-center p-[8%]" sizes="180px" />
+                  <Image src={item.src} alt={orbitLabel(item, t)} fill className="object-contain object-center p-[8%]" sizes="180px" />
                 </span>
               </span>
             </a>
@@ -115,7 +119,7 @@ export function ProofOrbitSection() {
         })}
       </div>
       <p className="mx-auto mt-4 min-h-6 text-center text-[15px] text-[#2563eb]" aria-live="polite">
-        {current ? current.alt : ""}
+        {current ? orbitLabel(current, t) : ""}
       </p>
     </SectionShell>
   );

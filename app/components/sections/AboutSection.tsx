@@ -15,7 +15,7 @@ interface AboutConfig {
 }
 
 export function AboutSection({ config }: { config?: AboutConfig | null }) {
-  const { t } = useLanguage();
+  const { t, language } = useLanguage();
   const reduce = useReducedMotion();
 
   const whatYouGet = [
@@ -51,7 +51,7 @@ export function AboutSection({ config }: { config?: AboutConfig | null }) {
           </motion.figure>
           <div className="relative z-10 min-w-0 lg:col-span-7">
             <h2 id="sobre-heading" className="headline-lg max-w-[16ch] sm:max-w-none">
-              {config?.aboutTitle ? (
+              {language !== "en" && config?.aboutTitle ? (
                 config.aboutTitle
               ) : (
                 <>
@@ -61,7 +61,7 @@ export function AboutSection({ config }: { config?: AboutConfig | null }) {
               )}
             </h2>
             <p className="mt-6 max-w-xl text-[18px] font-light leading-[1.5] text-[var(--copy)]">
-              {config?.aboutDescription || t("about.header.subtitle")}
+              {language === "en" ? t("about.header.subtitle") : (config?.aboutDescription || t("about.header.subtitle"))}
             </p>
           </div>
         </div>
@@ -70,7 +70,7 @@ export function AboutSection({ config }: { config?: AboutConfig | null }) {
           <div className="lg:col-span-5">
             <Image
               src="/brand/energon-e-halftone.webp"
-              alt="Símbolo E da Energon em meio-tom"
+              alt={t("brand.markHalftoneAlt")}
               width={1600}
               height={1600}
               className="h-auto w-full max-w-[22rem] object-contain"

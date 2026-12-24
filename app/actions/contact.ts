@@ -12,11 +12,11 @@ export async function sendContactEmail(formData: FormData) {
 
     // Validation
     if (!name || !email || !subject || !message) {
-        return { success: false, error: "Todos os campos são obrigatórios." };
+        return { success: false, error: "required" };
     }
 
     if (!email.includes("@")) {
-        return { success: false, error: "Email inválido." };
+        return { success: false, error: "email" };
     }
 
     try {
@@ -52,13 +52,13 @@ export async function sendContactEmail(formData: FormData) {
 
         if (error) {
             console.error("Erro ao enviar email:", error);
-            return { success: false, error: "Erro ao enviar email. Tente novamente." };
+            return { success: false, error: "send" };
         }
 
         console.log("Email enviado com sucesso:", data);
         return { success: true };
     } catch (error) {
         console.error("Erro ao processar envio:", error);
-        return { success: false, error: "Erro interno. Tente novamente mais tarde." };
+        return { success: false, error: "internal" };
     }
 }

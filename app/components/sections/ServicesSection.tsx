@@ -4,15 +4,22 @@ import { useEffect, useRef, useState } from "react";
 import { useReducedMotion } from "framer-motion";
 import { useLanguage } from "@/app/contexts/LanguageContext";
 import { HOUSE_SHOTS } from "@/lib/energon-shots";
-import { SERVICE_HREF } from "@/lib/environments";
+import { HOUSE_SERVICES, SERVICE_HREF } from "@/lib/environments";
 
-const NODES = [
-  { key: "barber", x: 34, y: 12 },
-  { key: "clinic", x: 54, y: 10 },
-  { key: "pages", x: 33, y: 44 },
-  { key: "learn", x: 56, y: 42 },
-  { key: "custom", x: 43, y: 68 },
-] as const;
+const NODE_PLACE = {
+  barber: { x: 22, y: 8 },
+  clinic: { x: 58, y: 6 },
+  pages: { x: 12, y: 34 },
+  learn: { x: 66, y: 32 },
+  enterprise: { x: 16, y: 60 },
+  gringo: { x: 62, y: 58 },
+  custom: { x: 40, y: 82 },
+} as const;
+
+const NODES = HOUSE_SERVICES.map((item) => ({
+  key: item.key,
+  ...NODE_PLACE[item.key],
+}));
 
 type NodeKey = (typeof NODES)[number]["key"];
 
@@ -175,7 +182,7 @@ export function ServicesSection() {
 
         <div
           ref={stageRef}
-          className="relative z-10 mt-6 hidden h-[36rem] w-full overflow-hidden lg:block"
+          className="relative z-10 mt-6 hidden h-[44rem] w-full overflow-hidden lg:block"
           onMouseLeave={close}
         >
           <svg className="absolute inset-0 h-full w-full" viewBox={`0 0 ${links.width} ${links.height}`} fill="none" aria-hidden>
@@ -211,7 +218,7 @@ export function ServicesSection() {
                 ref={(node) => {
                   nodeRefs.current[service.key] = node;
                 }}
-                className={`absolute z-30 max-w-[15rem] rounded-full px-4 py-3 text-left text-[16px] leading-snug transition-[box-shadow,background-color,color] duration-300 ${
+                className={`absolute z-30 max-w-[16.5rem] rounded-full px-4 py-3 text-left text-[16px] leading-snug transition-[box-shadow,background-color,color] duration-300 ${
                   selected
                     ? "bg-[linear-gradient(135deg,#22d3ee,#2563eb_55%,#7c3aed)] text-white shadow-[0_0_28px_rgba(34,211,238,0.35)]"
                     : "bg-[#121a2e] text-[#e8edf5] shadow-[inset_0_0_0_1px_rgba(232,237,245,0.28)]"
@@ -259,9 +266,17 @@ export function ServicesSection() {
           >
             {current ? (
               <span key={current.key} className="block">
-                <span className="relative block aspect-[16/10] overflow-hidden rounded-xl bg-[#eef3fa]">
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img src={current.shot.desktop} alt={current.title} className={`h-full w-full ${"composed" in current.shot && current.shot.composed ? "object-contain object-center" : "object-cover object-top"}`} />
+                <span className="relative block aspect-[4/3] overflow-hidden rounded-xl bg-[#eef3fa]">
+                  {services.map((service) => (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img
+                      key={service.key}
+                      src={service.shot.desktop}
+                      alt={service.key === current.key ? current.title : ""}
+                      className="absolute inset-0 h-full w-full object-cover object-center"
+                      style={{ opacity: service.key === current.key ? 1 : 0 }}
+                    />
+                  ))}
                 </span>
                 <span className="block px-1 pb-1 pt-3">
                   <span className="block text-[24px] font-medium leading-tight">{current.title}</span>
@@ -310,7 +325,7 @@ export function ServicesSection() {
                   <a ref={mobilePreviewRef} href={SERVICE_HREF[service.key]} className="rounded-[18px] bg-white p-4 text-[#0b1220]">
                     <span className="relative mb-3 block aspect-[4/3] overflow-hidden rounded-xl bg-[#eef3fa]">
                       {/* eslint-disable-next-line @next/next/no-img-element */}
-                      <img src={service.shot.desktop} alt={service.title} className="h-full w-full object-contain object-center" />
+                      <img src={service.shot.desktop} alt={service.title} className="h-full w-full object-cover object-center" />
                     </span>
                     <span className="block text-[20px] font-medium">{service.title}</span>
                     <span className="mt-1 block text-[15px] font-light leading-[1.5] text-[#3a4a63]">{service.description}</span>

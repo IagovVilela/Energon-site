@@ -30,6 +30,7 @@ export function ServiceRunway() {
     SEGMENTS.forEach((segment) => {
       const image = new window.Image();
       image.src = SEGMENT_SHOTS[segment.key].src;
+      if (image.decode) image.decode().catch(() => undefined);
     });
   }, []);
 
@@ -120,8 +121,8 @@ export function ServiceRunway() {
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
                   src={shot.src}
-                  alt=""
-                  className={`h-full w-full ${shot.fit === "contain" ? "object-contain object-center" : "object-cover object-[center_28%]"} ${selected || !collapse ? "grayscale-0" : "grayscale"}`}
+                  alt={t(`segments.${segment.key}.title`)}
+                  className={`h-full w-full object-cover object-center ${selected || !collapse ? "grayscale-0" : "grayscale"}`}
                 />
               </span>
               <span>

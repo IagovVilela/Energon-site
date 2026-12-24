@@ -5,6 +5,7 @@ import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type 
 import { useLanguage } from "@/app/contexts/LanguageContext";
 import { SectionTransition } from "@/app/components/animations/SectionTransition";
 import { SectionHeader, SectionShell } from "@/app/components/layout/SectionShell";
+import { PROJECT_SHOTS, SEGMENT_SHOTS } from "@/lib/energon-shots";
 import { SEGMENT_HREF, SERVICE_HREF } from "@/lib/environments";
 
 interface Project {
@@ -27,6 +28,7 @@ interface MarqueeItem {
   href: string | null;
   house: boolean;
   fit: "cover" | "contain";
+  ratio?: string;
   tone?: string;
   project: Project | null;
 }
@@ -59,104 +61,132 @@ export function PortfolioSection({ initialProjects = [] }: { initialProjects: Pr
       key: "barber",
       title: t("house.barber.title"),
       category: language === "pt" ? "Barbearias" : "Barbers",
-      image: "/images/energon/portfolio/servico-barbernegon.webp",
+      image: PROJECT_SHOTS.barber,
       href: SERVICE_HREF.barber,
       house: true,
       fit: "cover",
+      ratio: "4 / 3",
       project: null,
     },
     {
       key: "barber-booking",
       title: language === "pt" ? "Agendamento BARBERNEGON" : "BARBERNEGON booking",
       category: language === "pt" ? "Barbearias" : "Barbers",
-      image: "/images/energon/portfolio/servico-barbernegon-agendamento.webp",
+      image: SEGMENT_SHOTS.barber.src,
       href: SERVICE_HREF.barber,
       house: true,
       fit: "cover",
+      ratio: "4 / 3",
       project: null,
     },
     {
       key: "clinic",
       title: t("house.clinic.title"),
       category: language === "pt" ? "Clínicas" : "Clinics",
-      image: "/images/energon/portfolio/servico-gestor-de-consultas.webp",
+      image: PROJECT_SHOTS.clinic,
       href: SERVICE_HREF.clinic,
       house: true,
       fit: "cover",
+      ratio: "4 / 3",
       project: null,
     },
     {
       key: "pages",
       title: t("house.pages.title"),
       category: language === "pt" ? "Páginas" : "Pages",
-      image: "/images/energon/portfolio/servico-enerpages.webp",
+      image: PROJECT_SHOTS.pages,
       href: SERVICE_HREF.pages,
       house: true,
       fit: "cover",
+      ratio: "4 / 3",
       project: null,
     },
     {
       key: "learn",
       title: t("house.learn.title"),
       category: language === "pt" ? "Educação" : "Education",
-      image: "/images/energon/portfolio/servico-aprenda-aqui.webp",
+      image: PROJECT_SHOTS.learn,
       href: SERVICE_HREF.learn,
       house: true,
       fit: "cover",
+      ratio: "4 / 3",
+      project: null,
+    },
+    {
+      key: "enterprise",
+      title: t("house.enterprise.title"),
+      category: language === "pt" ? "Empresas" : "Enterprise",
+      image: PROJECT_SHOTS.enterprise,
+      href: SERVICE_HREF.enterprise,
+      house: true,
+      fit: "cover",
+      ratio: "4 / 3",
+      project: null,
+    },
+    {
+      key: "gringo",
+      title: t("house.gringo.title"),
+      category: language === "pt" ? "Plataforma" : "Platform",
+      image: PROJECT_SHOTS.gringo,
+      href: SERVICE_HREF.gringo,
+      house: true,
+      fit: "cover",
+      ratio: "4 / 3",
       project: null,
     },
     {
       key: "custom",
       title: t("house.custom.title"),
       category: language === "pt" ? "Sistemas" : "Systems",
-      image: "/images/energon/portfolio/servico-sistemas-sob-medida.webp",
+      image: PROJECT_SHOTS.custom,
       href: SERVICE_HREF.custom,
       house: true,
       fit: "cover",
+      ratio: "4 / 3",
       project: null,
     },
     {
       key: "segment-clinic",
       title: t("segments.clinic.title"),
       category: language === "pt" ? "Clínicas" : "Clinics",
-      image: "/images/energon/portfolio/segmento-clinicas-saude.webp",
+      image: SEGMENT_SHOTS.clinic.src,
       href: SEGMENT_HREF.clinic,
       house: false,
-      fit: "contain",
-      tone: "#f4fbf8",
+      fit: "cover",
+      ratio: "4 / 3",
       project: null,
     },
     {
       key: "segment-law",
       title: t("segments.law.title"),
       category: language === "pt" ? "Advogados" : "Lawyers",
-      image: "/images/energon/portfolio/segmento-advogados.webp",
+      image: SEGMENT_SHOTS.law.src,
       href: SEGMENT_HREF.law,
       house: false,
-      fit: "contain",
-      tone: "#0b1220",
+      fit: "cover",
+      ratio: "4 / 3",
       project: null,
     },
     {
       key: "segment-shop",
       title: t("segments.shop.title"),
       category: language === "pt" ? "Lojas" : "Shops",
-      image: "/images/energon/portfolio/segmento-lojas-comercio.webp",
+      image: SEGMENT_SHOTS.shop.src,
       href: SEGMENT_HREF.shop,
       house: false,
-      fit: "contain",
-      tone: "#ffffff",
+      fit: "cover",
+      ratio: "4 / 3",
       project: null,
     },
     {
       key: "segment-provider",
       title: t("segments.provider.title"),
       category: language === "pt" ? "Serviços" : "Services",
-      image: "/images/energon/portfolio/segmento-prestadores-servico.webp",
+      image: SEGMENT_SHOTS.provider.src,
       href: SEGMENT_HREF.provider,
       house: false,
-      fit: "contain",
-      tone: "#ffffff",
+      fit: "cover",
+      ratio: "4 / 3",
       project: null,
     },
   ];
@@ -166,6 +196,28 @@ export function PortfolioSection({ initialProjects = [] }: { initialProjects: Pr
     setEnhanced(true);
     setEntered(true);
     setSettled(true);
+  }, []);
+
+  useEffect(() => {
+    const sources = [
+      PROJECT_SHOTS.barber,
+      SEGMENT_SHOTS.barber.src,
+      PROJECT_SHOTS.clinic,
+      PROJECT_SHOTS.pages,
+      PROJECT_SHOTS.learn,
+      PROJECT_SHOTS.custom,
+      PROJECT_SHOTS.gringo,
+      PROJECT_SHOTS.enterprise,
+      SEGMENT_SHOTS.clinic.src,
+      SEGMENT_SHOTS.law.src,
+      SEGMENT_SHOTS.shop.src,
+      SEGMENT_SHOTS.provider.src,
+    ];
+    sources.forEach((src) => {
+      const image = new window.Image();
+      image.src = src;
+      if (image.decode) image.decode().catch(() => undefined);
+    });
   }, []);
 
   useEffect(() => {
@@ -284,10 +336,10 @@ export function PortfolioSection({ initialProjects = [] }: { initialProjects: Pr
   const renderCard = (item: MarqueeItem, index: number, clone: boolean) => {
     const body = (
       <>
-        <span className="portfolio-card-media" style={item.tone ? { background: item.tone } : undefined}>
+        <span className="portfolio-card-media" style={{ ...(item.tone ? { background: item.tone } : {}), ...(item.ratio ? { aspectRatio: item.ratio } : {}) }}>
           <Image
             src={item.image}
-            alt=""
+            alt={item.title}
             fill
             draggable={false}
             className={item.fit === "contain" ? "object-contain object-center" : "object-cover object-center"}

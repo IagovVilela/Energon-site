@@ -1,3 +1,5 @@
+import type { Metadata } from "next";
+import { cookies } from "next/headers";
 import { prisma } from "@/lib/prisma";
 import { readLocalHomeContent, type HomeProject, type HomeSiteConfig } from "@/lib/local-home-content";
 import { HeroSection } from "./components/sections/HeroSection";
@@ -21,6 +23,18 @@ import { CinematicPage } from "./components/animations/CinematicPage";
 import { HomeScrollMemory } from "./components/HomeScrollMemory";
 
 export const dynamic = "force-dynamic";
+
+export function generateMetadata(): Metadata {
+  if (cookies().get("energon-language")?.value !== "en") return {};
+  const title = "Energon | Digital Solutions for Your Business";
+  const description = "Custom systems and websites that solve real business problems — organization, sales, customer service, and a professional market presence.";
+  return {
+    title,
+    description,
+    openGraph: { title, description },
+    twitter: { title, description },
+  };
+}
 
 export default async function Home() {
   let projects: HomeProject[] = [];
@@ -58,7 +72,7 @@ export default async function Home() {
   }
 
   return (
-    <main className="theme-agency light relative min-h-screen bg-[var(--page)] text-foreground selection:bg-[#a5f3fc]/50">
+    <main className="theme-agency light relative min-h-screen bg-[var(--page)] pb-24 text-foreground selection:bg-[#a5f3fc]/50 md:pb-0">
       <CinematicPage>
         <HomeScrollMemory />
         <SiteNav previewImage={projects.find((project) => project.imageUrl)?.imageUrl} />

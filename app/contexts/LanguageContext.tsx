@@ -1,6 +1,6 @@
 "use client";
 
-import { createContext, useContext, useEffect, useState, ReactNode } from 'react';
+import { createContext, useContext, useEffect, useLayoutEffect, useState, ReactNode } from 'react';
 
 type Language = 'pt' | 'en';
 
@@ -136,7 +136,7 @@ const translations = {
         'services.title.highlight': 'ajudar você',
         'services.subtitle': 'Cada empresa tem uma dor diferente. Estas são as formas mais comuns de transformar problema em resultado.',
         'ecosystem.title': 'Serviços que trabalham juntos',
-        'ecosystem.subtitle': 'BARBERNEGON, Gestor de Consultas, Enerpages, Aprenda Aqui e sistemas sob medida saem da mesma casa.',
+        'ecosystem.subtitle': 'BARBERNEGON, Gestor de Consultas, Enerpages, Aprenda Aqui, Aprenda Aqui Enterprise, GringoTell e sistemas sob medida saem da mesma casa.',
         'services.item1.title': 'Controle total do negócio',
         'services.item1.desc': 'Vendas, estoque, clientes e equipe em um só lugar. Menos confusão, mais lucro.',
         'services.item2.title': 'Seu produto ou serviço online',
@@ -215,6 +215,12 @@ const translations = {
         'house.learn.title': 'Aprenda Aqui',
         'house.learn.short': 'Trilhas de programação para a sala de aula.',
         'house.learn.desc': 'Plataforma para o aluno ver o caminho, manter a ofensiva e disputar o ranking da turma, com trilhas de HTML, CSS, JavaScript, Python e SQL.',
+        'house.enterprise.title': 'Aprenda Aqui Enterprise',
+        'house.enterprise.short': 'Treinamento que vira código rodando, não só certificado.',
+        'house.enterprise.desc': 'Gestores atribuem trilhas, times praticam com quiz, lab e simulação, e líderes enxergam a lacuna real — começando por engenharia e produto.',
+        'house.gringo.title': 'GringoTell',
+        'house.gringo.short': 'Viva no Brasil, não só visite.',
+        'house.gringo.desc': 'Contrate especialistas brasileiros verificados para saúde, burocracia e vida cotidiana. Guias gratuitos + ajuda humana quando precisar.',
         'house.custom.title': 'Sistemas sob medida',
         'house.custom.short': 'Sistema feito para a regra do seu negócio.',
         'house.custom.desc': 'Sistemas e sites sob medida para organização, vendas, atendimento e imagem profissional.',
@@ -225,9 +231,11 @@ const translations = {
         'house.clinic.chips': 'Paciente|Agenda|Histórico',
         'house.pages.chips': 'Bio|Serviço|WhatsApp',
         'house.learn.chips': 'Trilhas|Ofensiva|Ranking',
+        'house.enterprise.chips': 'Trilhas|Lab|Lacuna',
+        'house.gringo.chips': 'Guias|Serviços|Pacotes',
         'house.custom.chips': 'Regra|Operação|Painel',
-        'cluster.title': 'Quatro serviços, uma casa',
-        'cluster.body': 'Enerpages, BARBERNEGON, Gestor de Consultas e Aprenda Aqui nascem da mesma Energon. Cada um resolve um tipo de negócio, e o sistema sob medida entra quando a regra não cabe em um produto pronto.',
+        'cluster.title': 'Seis serviços, uma casa',
+        'cluster.body': 'BARBERNEGON, Gestor de Consultas, Enerpages, Aprenda Aqui, Aprenda Aqui Enterprise e GringoTell nascem da mesma Energon. Cada um resolve um tipo de negócio, e o sistema sob medida entra quando a regra não cabe em um produto pronto.',
         'cluster.hint': 'Passe o mouse ou toque em um serviço para ver o que ele faz.',
         'cluster.hintMobile': 'Toque em um serviço para ver o que ele faz.',
         'segments.title': 'Para quem a Energon trabalha',
@@ -261,6 +269,10 @@ const translations = {
         'faq.a5': 'Sim. A solução é feita para funcionar no celular, no tablet e no computador.',
         'faq.q6': 'Como peço um orçamento?',
         'faq.a6': 'Pelo formulário de contato desta página ou pelo WhatsApp publicado no site.',
+        'brand.markAlt': 'Símbolo E da Energon',
+        'brand.markHalftoneAlt': 'Símbolo E da Energon em meio-tom',
+        'why.barberAlt': 'BARBERNEGON pronto para agendar',
+        'why.clinicAlt': 'Gestor de Consultas com as informações do paciente num lugar só',
         'footer.top': 'Voltar ao topo',
         'cta.whatsapp': 'Chamar no WhatsApp',
 
@@ -270,6 +282,7 @@ const translations = {
         'contact.email': 'Email',
         'contact.phone': 'WhatsApp',
         'contact.location': 'Localização',
+        'contact.locationValue': 'São Paulo, SP - Remoto Global',
         'contact.form.name': 'Nome',
         'contact.form.email': 'Email',
         'contact.form.subject': 'Assunto',
@@ -282,6 +295,10 @@ const translations = {
         'contact.form.sending': 'Enviando...',
         'contact.form.success': 'Mensagem enviada com sucesso! Responderei em breve.',
         'contact.form.error': 'Erro ao enviar mensagem',
+        'contact.form.required': 'Todos os campos são obrigatórios.',
+        'contact.form.invalidEmail': 'Email inválido.',
+        'contact.form.sendError': 'Erro ao enviar email. Tente novamente.',
+        'contact.form.internalError': 'Erro interno. Tente novamente mais tarde.',
         'contact.fastResponse.title': 'Resposta Rápida',
         'contact.fastResponse.desc': 'Fale pelo WhatsApp (12) 98700-2929 ou pelo formulário. Seu projeto é importante, e a conversa começa por aí.',
         'contact.chatNow': 'Conversar no WhatsApp',
@@ -409,7 +426,7 @@ const translations = {
         'services.title.highlight': 'help you',
         'services.subtitle': 'Every business has a different pain point. These are the most common ways to turn problems into results.',
         'ecosystem.title': 'Services that work together',
-        'ecosystem.subtitle': 'BARBERNEGON, Gestor de Consultas, Enerpages, Aprenda Aqui, and custom systems come from the same studio.',
+        'ecosystem.subtitle': 'BARBERNEGON, Gestor de Consultas, Enerpages, Aprenda Aqui, Aprenda Aqui Enterprise, GringoTell, and custom systems come from the same studio.',
         'services.item1.title': 'Full business control',
         'services.item1.desc': 'Sales, inventory, customers, and team in one place. Less confusion, more profit.',
         'services.item2.title': 'Your product or service online',
@@ -474,7 +491,7 @@ const translations = {
         'cta.main.button': 'Get Started Now',
 
         'house.title': 'House services',
-        'house.signature': 'um serviço ENERGON',
+        'house.signature': 'an ENERGON service',
         'house.open': 'View the service',
         'house.barber.title': 'BARBERNEGON',
         'house.barber.short': 'A barbershop site with booking on the phone.',
@@ -488,6 +505,12 @@ const translations = {
         'house.learn.title': 'Aprenda Aqui',
         'house.learn.short': 'Programming tracks for the classroom.',
         'house.learn.desc': 'A platform where the student sees the path, keeps a streak, and follows the class ranking, with tracks in HTML, CSS, JavaScript, Python, and SQL.',
+        'house.enterprise.title': 'Aprenda Aqui Enterprise',
+        'house.enterprise.short': 'Training that becomes running code, not only a certificate.',
+        'house.enterprise.desc': 'Managers assign tracks, teams practice with quiz, lab, and simulation, and leaders see the real gap — starting with engineering and product.',
+        'house.gringo.title': 'GringoTell',
+        'house.gringo.short': "Live in Brazil, don't only visit.",
+        'house.gringo.desc': 'Hire verified Brazilian specialists for health, bureaucracy, and daily life. Free guides + human help when needed.',
         'house.custom.title': 'Custom systems',
         'house.custom.short': 'A system built around your business rules.',
         'house.custom.desc': 'Custom systems and sites for organization, sales, service, and a professional image.',
@@ -498,9 +521,11 @@ const translations = {
         'house.clinic.chips': 'Patient|Schedule|History',
         'house.pages.chips': 'Bio|Service|WhatsApp',
         'house.learn.chips': 'Tracks|Streak|Ranking',
+        'house.enterprise.chips': 'Tracks|Lab|Gap',
+        'house.gringo.chips': 'Guides|Services|Packages',
         'house.custom.chips': 'Rules|Operations|Panel',
-        'cluster.title': 'Four services, one studio',
-        'cluster.body': 'Enerpages, BARBERNEGON, Gestor de Consultas, and Aprenda Aqui come from the same Energon. Each one serves a kind of business, and a custom system enters when the rule does not fit a ready product.',
+        'cluster.title': 'Six services, one studio',
+        'cluster.body': 'BARBERNEGON, Gestor de Consultas, Enerpages, Aprenda Aqui, Aprenda Aqui Enterprise, and GringoTell come from the same Energon. Each one serves a kind of business, and a custom system enters when the rule does not fit a ready product.',
         'cluster.hint': 'Hover or tap a service to see what it does.',
         'cluster.hintMobile': 'Tap a service to see what it does.',
         'segments.title': 'Who Energon works with',
@@ -534,6 +559,10 @@ const translations = {
         'faq.a5': 'Yes. The solution is built to work on phone, tablet, and computer.',
         'faq.q6': 'How do I request a quote?',
         'faq.a6': 'Use the contact form on this page or the WhatsApp number published on the site.',
+        'brand.markAlt': 'Energon E symbol',
+        'brand.markHalftoneAlt': 'Energon E symbol in halftone',
+        'why.barberAlt': 'BARBERNEGON ready for booking',
+        'why.clinicAlt': 'Gestor de Consultas with patient information in one place',
         'footer.top': 'Back to top',
         'cta.whatsapp': 'Message on WhatsApp',
 
@@ -543,6 +572,7 @@ const translations = {
         'contact.email': 'Email',
         'contact.phone': 'WhatsApp',
         'contact.location': 'Location',
+        'contact.locationValue': 'São Paulo, SP - Remote worldwide',
         'contact.form.name': 'Name',
         'contact.form.email': 'Email',
         'contact.form.subject': 'Subject',
@@ -555,23 +585,63 @@ const translations = {
         'contact.form.sending': 'Sending...',
         'contact.form.success': 'Message sent successfully! I will reply soon.',
         'contact.form.error': 'Error sending message',
+        'contact.form.required': 'All fields are required.',
+        'contact.form.invalidEmail': 'Invalid email.',
+        'contact.form.sendError': 'Could not send the email. Try again.',
+        'contact.form.internalError': 'Internal error. Try again later.',
         'contact.fastResponse.title': 'Fast Response',
         'contact.fastResponse.desc': 'Reach out on WhatsApp at (12) 98700-2929 or through the form. Your project matters, and the conversation starts there.',
         'contact.chatNow': 'Chat on WhatsApp',
     },
 };
 
-export function LanguageProvider({ children }: { children: ReactNode }) {
-    const [language, setLanguage] = useState<Language>('pt');
+const LANGUAGE_KEY = 'energon-language';
+
+function readStoredLanguage(): Language | null {
+    try {
+        const saved = window.localStorage.getItem(LANGUAGE_KEY);
+        if (saved === 'pt' || saved === 'en') return saved;
+    } catch {
+        return null;
+    }
+    return null;
+}
+
+function writeLanguageCookie(lang: Language) {
+    document.cookie = `${LANGUAGE_KEY}=${lang}; path=/; max-age=31536000; samesite=lax`;
+}
+
+export function LanguageProvider({ children, initialLanguage = 'pt' }: { children: ReactNode; initialLanguage?: Language }) {
+    const [language, setLanguageState] = useState<Language>(initialLanguage);
+
+    useLayoutEffect(() => {
+        const saved = readStoredLanguage();
+        if (saved) {
+            setLanguageState(saved);
+            writeLanguageCookie(saved);
+        }
+    }, []);
 
     useEffect(() => {
-        document.documentElement.lang = language === 'en' ? 'en' : 'pt-BR';
+        const stored = language === 'pt' ? readStoredLanguage() : language;
+        const active = stored ?? language;
+        document.documentElement.lang = active === 'en' ? 'en' : 'pt-BR';
         if (window.location.pathname === '/') {
-            document.title = language === 'en'
+            document.title = active === 'en'
                 ? 'Energon | Digital Solutions for Your Business'
                 : 'Energon | Soluções Digitais para o Seu Negócio';
         }
     }, [language]);
+
+    const setLanguage = (lang: Language) => {
+        setLanguageState(lang);
+        try {
+            window.localStorage.setItem(LANGUAGE_KEY, lang);
+        } catch {
+            // Language still switches for this visit when storage is unavailable.
+        }
+        writeLanguageCookie(lang);
+    };
 
     const t = (key: string): string => {
         return translations[language][key as keyof typeof translations.pt] || key;

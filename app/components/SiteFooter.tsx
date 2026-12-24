@@ -8,7 +8,7 @@ import { Github, Linkedin, Instagram } from "lucide-react";
 import { useLanguage } from "@/app/contexts/LanguageContext";
 import { siteConfig } from "@/app/config/site";
 import { publicSocialUrl, whatsappHref } from "@/lib/contact-links";
-import { SEGMENT_HREF, SERVICE_HREF } from "@/lib/environments";
+import { HOUSE_SERVICES, SEGMENT_HREF, SERVICE_HREF } from "@/lib/environments";
 
 interface SiteFooterProps {
   config?: {
@@ -52,8 +52,8 @@ export function SiteFooter({ config }: SiteFooterProps) {
 
   return (
     <footer className="relative -mt-px bg-[#0b1220] text-[#e8edf5]">
-      <div className="container relative z-10 max-w-[1440px] py-16 pb-10 sm:py-20 lg:pr-24 lg:pb-28">
-        <div className="grid grid-cols-1 gap-10 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="container relative z-10 max-w-[1440px] py-14 pb-8 sm:py-16 lg:pr-24 lg:pb-10">
+        <div className="grid grid-cols-1 gap-10 sm:grid-cols-2 lg:grid-cols-5">
           <div>
             <p className="mb-3 text-[22px] font-medium tracking-tight">Energon</p>
             <p className="max-w-xs text-[15px] font-light leading-relaxed text-[#94a7c4]">{t("footer.tagline")}</p>
@@ -62,13 +62,14 @@ export function SiteFooter({ config }: SiteFooterProps) {
           <div>
             <p className="mb-4 text-[14px] text-[#94a7c4]">{t("nav.services")}</p>
             <nav className="flex flex-col gap-2 text-[15px]">
-              <a href={SERVICE_HREF.barber} className="w-fit hover:underline">{t("house.barber.title")}</a>
-              <a href={SERVICE_HREF.clinic} className="w-fit hover:underline">{t("house.clinic.title")}</a>
-              <a href={SERVICE_HREF.pages} className="w-fit hover:underline">{t("house.pages.title")}</a>
-              <a href={SERVICE_HREF.learn} className="w-fit hover:underline">{t("house.learn.title")}</a>
-              <a href={SERVICE_HREF.custom} className="w-fit hover:underline">{t("house.custom.title")}</a>
+              {HOUSE_SERVICES.map((item) => (
+                <a key={item.key} href={SERVICE_HREF[item.key]} className="w-fit hover:underline">{t(item.title)}</a>
+              ))}
             </nav>
-            <p className="mb-4 mt-8 text-[14px] text-[#94a7c4]">{t("nav.segments")}</p>
+          </div>
+
+          <div>
+            <p className="mb-4 text-[14px] text-[#94a7c4]">{t("nav.segments")}</p>
             <nav className="flex flex-col gap-2 text-[15px]">
               <a href={SEGMENT_HREF.barber} className="w-fit hover:underline">{t("segments.barber.title")}</a>
               <a href={SEGMENT_HREF.clinic} className="w-fit hover:underline">{t("segments.clinic.title")}</a>
@@ -112,7 +113,7 @@ export function SiteFooter({ config }: SiteFooterProps) {
           </div>
         </div>
 
-        <div className="mt-12 flex flex-col justify-between gap-4 border-t border-white/10 pt-6 text-[14px] text-[#94a7c4] sm:flex-row">
+        <div className="mt-8 flex flex-col justify-between gap-4 border-t border-white/10 pt-6 text-[14px] text-[#94a7c4] sm:flex-row">
           <p className="flex flex-wrap gap-x-2">
             <span>© {year}</span>
             <span>Energon.</span>
@@ -129,7 +130,7 @@ export function SiteFooter({ config }: SiteFooterProps) {
         </div>
       </div>
 
-      <div ref={markRef} className="footer-mark-mask relative z-10 mb-0 flex h-[clamp(9.5rem,22vw,14.5rem)] items-end overflow-hidden px-4 pb-28 lg:pb-0">
+      <div ref={markRef} className="footer-mark-mask relative z-10 mb-0 flex h-[clamp(7.5rem,16vw,11.5rem)] items-end overflow-hidden px-4 pb-24 lg:pb-0">
         <div
           className="footer-arc pointer-events-none absolute inset-x-[-10%] bottom-[-28%] h-[150%]"
           style={{

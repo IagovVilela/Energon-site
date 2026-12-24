@@ -6,16 +6,10 @@ import { useReducedMotion } from "framer-motion";
 import { useLanguage } from "@/app/contexts/LanguageContext";
 import { SectionShell } from "@/app/components/layout/SectionShell";
 import { HOUSE_SHOTS } from "@/lib/energon-shots";
-import { SERVICE_HREF } from "@/lib/environments";
+import { HOUSE_SERVICES, SERVICE_HREF } from "@/lib/environments";
 import { useScrollClock } from "@/app/hooks/useScrollClock";
 
-const ITEMS = [
-  { key: "barber", title: "house.barber.title", short: "house.barber.short" },
-  { key: "clinic", title: "house.clinic.title", short: "house.clinic.short" },
-  { key: "pages", title: "house.pages.title", short: "house.pages.short" },
-  { key: "learn", title: "house.learn.title", short: "house.learn.short" },
-  { key: "custom", title: "house.custom.title", short: "house.custom.short" },
-] as const;
+const ITEMS = HOUSE_SERVICES;
 
 export function HouseServicesSection() {
   const { t } = useLanguage();
@@ -96,14 +90,14 @@ export function HouseServicesSection() {
       {scrub ? (
         <div className="relative pb-28 lg:grid lg:grid-cols-[minmax(0,0.92fr)_minmax(0,1.08fr)] lg:items-stretch lg:gap-x-12 lg:pb-40">
           <div ref={cardRef} className="sticky top-[5.5rem] z-30 -mx-4 bg-[var(--page)] px-4 pb-3 pt-3 lg:top-32 lg:mx-0 lg:self-start lg:px-0 lg:pb-4 lg:pt-0">
-            <div className="relative mx-auto aspect-[4/3] h-[32vh] w-auto max-w-full overflow-hidden rounded-[22px] bg-[#eef3fa] lg:aspect-[16/10] lg:h-auto lg:max-h-[28rem] lg:w-full">
+            <div className="relative mx-auto aspect-[4/3] h-[32vh] w-auto max-w-full overflow-hidden rounded-[22px] bg-[#eef3fa] lg:h-auto lg:max-h-[28rem] lg:w-full">
               {ITEMS.map((item) => (
                 // eslint-disable-next-line @next/next/no-img-element
                 <img
                   key={item.key}
                   src={HOUSE_SHOTS[item.key].desktop}
                   alt={item.key === current.key ? t(item.title) : ""}
-                  className="absolute inset-0 h-full w-full object-contain object-center"
+                  className="absolute inset-0 h-full w-full object-cover object-center"
                   style={{ opacity: item.key === current.key ? 1 : 0 }}
                 />
               ))}
@@ -129,6 +123,17 @@ export function HouseServicesSection() {
                     className="min-w-0 flex-1 text-left"
                     aria-current={selected ? "true" : undefined}
                     data-active={selected ? "true" : "false"}
+                    onMouseEnter={() => {
+                      if (!window.matchMedia("(hover: hover) and (min-width: 1024px)").matches) return;
+                      lockUntil.current = performance.now() + 900;
+                      lockScroll.current = window.scrollY;
+                      setActive(index);
+                    }}
+                    onFocus={() => {
+                      lockUntil.current = performance.now() + 900;
+                      lockScroll.current = window.scrollY;
+                      setActive(index);
+                    }}
                     onClick={() => {
                       if (selected && window.matchMedia("(max-width: 1023px)").matches) {
                         window.location.href = SERVICE_HREF[item.key];
@@ -140,7 +145,7 @@ export function HouseServicesSection() {
                     }}
                   >
                     <span
-                      className={`block font-display text-[34px] font-medium uppercase leading-[0.9] tracking-[-0.03em] sm:text-[48px] lg:text-[64px] ${
+                      className={`block break-words font-display text-[34px] font-medium uppercase leading-[0.9] tracking-[-0.03em] sm:text-[48px] lg:text-[64px] ${
                         selected ? "text-[#0b1220]" : "text-[#9aabc0]"
                       }`}
                     >
@@ -165,14 +170,14 @@ export function HouseServicesSection() {
         <div className="grid gap-10">
           {ITEMS.map((item) => (
             <article key={item.key} className="border-t border-[#c7d5e8] pt-6">
-              <h3 className="font-display text-[34px] font-medium uppercase leading-[0.9] tracking-[-0.03em] text-[#0b1220] sm:text-[48px]">
+              <h3 className="break-words font-display text-[34px] font-medium uppercase leading-[0.9] tracking-[-0.03em] text-[#0b1220] sm:text-[48px]">
                 <a href={SERVICE_HREF[item.key]}>{t(item.title)}</a>
               </h3>
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
                 src={HOUSE_SHOTS[item.key].desktop}
                 alt={t(item.title)}
-                className="mt-4 aspect-[4/3] w-full rounded-[22px] bg-[#eef3fa] object-contain object-center"
+                className="mt-4 aspect-[4/3] w-full rounded-[22px] bg-[#eef3fa] object-cover object-center"
               />
               <p className="mt-4 text-[13px] text-[#2563eb]">{t("house.signature")}</p>
               <p className="mt-2 max-w-md text-[16px] font-light leading-[1.5] text-[var(--copy)]">{t(item.short)}</p>

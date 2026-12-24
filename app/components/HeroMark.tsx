@@ -3,8 +3,10 @@
 import { useEffect } from "react";
 import Image from "next/image";
 import { motion, useMotionValue, useReducedMotion, useScroll, useSpring, useTransform } from "framer-motion";
+import { useLanguage } from "@/app/contexts/LanguageContext";
 
 export function HeroMark() {
+  const { t } = useLanguage();
   const reduce = useReducedMotion();
   const rotateX = useMotionValue(0);
   const rotateY = useMotionValue(0);
@@ -38,7 +40,7 @@ export function HeroMark() {
       >
         <Image
           src="/brand/energon-e-3d-hero.webp"
-          alt="Símbolo E da Energon"
+          alt={t("brand.markAlt")}
           width={1600}
           height={1600}
           priority

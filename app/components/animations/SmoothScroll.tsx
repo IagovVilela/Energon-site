@@ -3,7 +3,7 @@
 import { ReactNode, useEffect } from "react";
 import Lenis from "lenis";
 import "lenis/dist/lenis.css";
-import { publishScroll, startScrollClock } from "@/lib/scroll-clock";
+import { publishScroll, scrollPageTo, setPageScroller, startScrollClock } from "@/lib/scroll-clock";
 
 interface SmoothScrollProps {
   children: ReactNode;
@@ -22,6 +22,7 @@ export function SmoothScroll({ children }: SmoothScrollProps) {
       anchors: true,
       smoothWheel: true,
     });
+    setPageScroller(lenis);
 
     const onScroll = () => {
       publishScroll(lenis.scroll, lenis.direction);
@@ -39,8 +40,14 @@ export function SmoothScroll({ children }: SmoothScrollProps) {
     lenis.on("scroll", onScroll);
     onScroll();
     const onHome = window.location.pathname === "/";
-    if (!onHome) window.scrollTo(0, 0);
-    const restored = onHome ? window.scrollY : 0;
+    const forceTop = onHome && sessionStorage.getItem("energon-home-top") === "1";
+    if (forceTop) {
+      sessionStorage.removeItem("energon-home-top");
+      sessionStorage.removeItem("energon-home-scroll");
+      scrollPageTo(0);
+    }
+    if (!onHome) scrollPageTo(0);
+    const restored = onHome && !forceTop ? window.scrollY : 0;
     if (restored > 0) {
       window.scrollTo(0, restored);
       lenis.scrollTo(restored, { immediate: true });
@@ -49,6 +56,7 @@ export function SmoothScroll({ children }: SmoothScrollProps) {
 
     return () => {
       lenis.off("scroll", onScroll);
+      setPageScroller(null);
       lenis.destroy();
       stopClock();
     };

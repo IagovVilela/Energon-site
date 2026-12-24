@@ -34,6 +34,21 @@ function emit() {
   listeners.forEach((listener) => listener(frame));
 }
 
+type PageScroller = { scrollTo: (value: number, options?: { immediate?: boolean }) => void };
+
+let pageScroller: PageScroller | null = null;
+
+export function setPageScroller(next: PageScroller | null) {
+  pageScroller = next;
+}
+
+export function scrollPageTo(y: number) {
+  if (typeof window === "undefined") return;
+  if (pageScroller) pageScroller.scrollTo(y, { immediate: true });
+  else window.scrollTo(0, y);
+  publishScroll(y);
+}
+
 export function publishScroll(next: number, nextDirection = 0) {
   scroll = next;
   direction = nextDirection;

@@ -26,13 +26,10 @@ export function CTASection() {
           <CloseField />
         </div>
         <div className="container relative z-10 max-w-[920px] text-center">
-          <h2 className="headline-xl mx-auto max-w-[14ch] uppercase text-[var(--ink)] sm:max-w-none">
-            {title.lead}
+          <h2 className="headline-xl mx-auto flex max-w-[16ch] flex-wrap items-baseline justify-center gap-x-[0.35em] uppercase text-[var(--ink)] sm:max-w-none">
+            <span>{title.lead}</span>
             {title.tail ? (
-              <>
-                {" "}
-                <span className="bg-[linear-gradient(135deg,#22d3ee,#2563eb_50%,#7c3aed)] bg-clip-text font-bold text-transparent">{title.tail}</span>
-              </>
+              <span className="bg-[linear-gradient(135deg,#22d3ee,#2563eb_50%,#7c3aed)] bg-clip-text font-bold text-transparent">{title.tail}</span>
             ) : null}
           </h2>
           <p className="mx-auto mt-6 max-w-xl text-[18px] font-light leading-[1.5] text-[var(--copy)]">
