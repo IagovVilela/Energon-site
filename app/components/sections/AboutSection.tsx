@@ -90,7 +90,7 @@ export function AboutSection({ config }: { config?: AboutConfig | null }) {
           </div>
         </div>
 
-        <div className="mt-20">
+        <div className="guide-cross-band">
           <WhyServicesSection />
         </div>
       </SectionShell>

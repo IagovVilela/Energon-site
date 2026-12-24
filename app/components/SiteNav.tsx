@@ -555,7 +555,7 @@ export function SiteNav(_props: { previewImage?: string | null }) {
         )}
 
         {!mobileOpen && pastHero && (
-          <div className="fixed inset-x-3 bottom-3 z-40 md:hidden">
+          <div className="mobile-quote-dock fixed inset-x-3 bottom-3 z-40 md:hidden">
             <div className="nav-glass flex items-center gap-2 rounded-[28px] p-2">
               <a
                 href={phoneHref}

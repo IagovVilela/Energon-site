@@ -55,7 +55,7 @@ export function ServiceRunway() {
   const collapse = ready && !reduce;
 
   return (
-    <SectionShell id="servicos" labelledBy="servicos-heading" className="overflow-visible pb-28 lg:pb-0">
+    <SectionShell id="servicos" labelledBy="servicos-heading" className="guide-cross-out overflow-visible pb-28 lg:pb-0">
       <div className="mb-8 grid items-end gap-4 lg:mb-10 lg:grid-cols-12">
         <h2 id="servicos-heading" className="headline-lg lg:col-span-6">
           {t("segments.title")}

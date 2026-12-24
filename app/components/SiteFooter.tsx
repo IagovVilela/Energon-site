@@ -1,7 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
-import { useReducedMotion } from "framer-motion";
+import { useLayoutEffect, useRef } from "react";
 import { useScrollClock } from "@/app/hooks/useScrollClock";
 import { Github, Linkedin, Instagram } from "lucide-react";
 import { useLanguage } from "@/app/contexts/LanguageContext";
@@ -18,6 +17,46 @@ interface SiteFooterProps {
   } | null;
 }
 
+function reducedMotion() {
+  return window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+}
+
+function pageAtEnd() {
+  const max = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
+  return window.scrollY >= max - 8;
+}
+
+function markRise(mark: HTMLElement) {
+  if (reducedMotion() || pageAtEnd()) return 1;
+  const rect = mark.getBoundingClientRect();
+  const view = window.innerHeight;
+  if (rect.bottom <= 0) return 1;
+  if (rect.top >= view) return 0;
+  return Math.min(1, Math.max(0, (view - rect.top) / Math.max(1, rect.height)));
+}
+
+function syncDockClearance(mark: HTMLElement) {
+  const rect = mark.getBoundingClientRect();
+  const inView = rect.bottom > 0 && rect.top < window.innerHeight;
+  document.documentElement.dataset.footerMark = inView ? "in" : "";
+}
+
+function paintRise(
+  rise: number,
+  arc: HTMLDivElement | null,
+  word: HTMLParagraphElement | null,
+) {
+  const hidden = 1 - rise;
+  if (arc) {
+    arc.style.transform = `translateY(${hidden * 62}%)`;
+    arc.style.opacity = String(0.18 + rise * 0.82);
+  }
+  if (word) {
+    word.style.transform = `translateY(${hidden * 112}%)`;
+    word.style.backgroundPosition = `${hidden * 42}% 50%`;
+  }
+}
+
 export function SiteFooter({ config }: SiteFooterProps) {
   const { t } = useLanguage();
   const year = new Date().getFullYear();
@@ -25,7 +64,6 @@ export function SiteFooter({ config }: SiteFooterProps) {
   const arcRef = useRef<HTMLDivElement>(null);
   const wordRef = useRef<HTMLParagraphElement>(null);
   const riseRef = useRef(1);
-  const reduce = useReducedMotion();
 
   const email = config?.email || siteConfig.personal.email;
 
@@ -35,33 +73,30 @@ export function SiteFooter({ config }: SiteFooterProps) {
     { href: publicSocialUrl(config?.instagramUrl, siteConfig.personal.social.instagram), icon: Instagram, label: "Instagram" },
   ].filter((s) => s.href);
 
-  useEffect(() => {
-    if (reduce) return;
-    riseRef.current = 0;
-    if (arcRef.current) {
-      arcRef.current.style.transform = "translateY(78%)";
-      arcRef.current.style.opacity = "0.2";
-    }
-    if (wordRef.current) wordRef.current.style.transform = "translateY(108%)";
-  }, [reduce]);
-
-  useScrollClock(() => {
+  const syncRise = () => {
     const mark = markRef.current;
     if (!mark) return;
-    const rect = mark.getBoundingClientRect();
-    if (rect.bottom < 0 || rect.top > window.innerHeight) return;
-    const next = reduce ? 1 : Math.min(1, Math.max(0, (window.innerHeight - rect.top) / Math.max(1, rect.height)));
-    if (Math.abs(riseRef.current - next) < 0.002) return;
+    syncDockClearance(mark);
+    const next = markRise(mark);
+    if (Math.abs(riseRef.current - next) < 0.0015) return;
     riseRef.current = next;
-    if (arcRef.current) {
-      arcRef.current.style.transform = `translateY(${(1 - next) * 78}%)`;
-      arcRef.current.style.opacity = String(0.2 + next * 0.8);
-    }
-    if (wordRef.current) wordRef.current.style.transform = `translateY(${(1 - next) * 108}%)`;
+    paintRise(next, arcRef.current, wordRef.current);
+  };
+
+  useLayoutEffect(() => {
+    riseRef.current = -1;
+    syncRise();
+    return () => {
+      delete document.documentElement.dataset.footerMark;
+    };
+  }, []);
+
+  useScrollClock(() => {
+    syncRise();
   });
 
   return (
-    <footer className="relative -mt-px bg-[#0b1220] pb-[calc(7rem+env(safe-area-inset-bottom,0px))] text-[#e8edf5] md:pb-0">
+    <footer className="relative -mt-px overflow-hidden bg-[#0b1220] pb-[calc(7rem+env(safe-area-inset-bottom,0px))] text-[#e8edf5] md:pb-0">
       <div className="container relative z-10 max-w-[1440px] py-14 pb-8 sm:py-16 lg:pr-24 lg:pb-10">
         <div className="grid grid-cols-1 gap-10 sm:grid-cols-2 lg:grid-cols-5">
           <div>
@@ -137,23 +172,25 @@ export function SiteFooter({ config }: SiteFooterProps) {
         </div>
       </div>
 
-      <div ref={markRef} className="footer-mark-mask relative z-10 mb-0 flex h-[clamp(8.5rem,18vw,13.5rem)] items-end overflow-visible px-4 pb-3">
+      <div className="relative z-10">
         <div
           ref={arcRef}
-          className="footer-arc pointer-events-none absolute inset-x-[-10%] bottom-[-28%] h-[150%]"
+          className="footer-arc pointer-events-none absolute inset-x-[-6%] bottom-[-18%] top-[-28%]"
           style={{
             transform: "translateY(0%)",
             opacity: 1,
           }}
           aria-hidden
         />
-        <p
-          ref={wordRef}
-          className="footer-wordmark relative z-10 w-full text-center font-display text-[clamp(3.6rem,18vw,14.5rem)] font-medium leading-none tracking-tight lg:text-[clamp(8.4rem,21vw,14.5rem)]"
-          style={{ transform: "translateY(0%)" }}
-        >
-          energon
-        </p>
+        <div ref={markRef} className="footer-mark-mask relative z-10 mb-0 overflow-hidden px-[3vw] pt-4">
+          <p
+            ref={wordRef}
+            className="footer-wordmark relative z-10 w-full text-center font-display text-[clamp(3.6rem,18.6vw,14.5rem)] font-medium leading-[0.86] tracking-tight lg:text-[clamp(8.4rem,21vw,14.5rem)]"
+            style={{ transform: "translateY(0%)", backgroundPosition: "0% 50%" }}
+          >
+            energon
+          </p>
+        </div>
       </div>
     </footer>
   );

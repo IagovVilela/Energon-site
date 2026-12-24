@@ -1,19 +1,12 @@
 "use client";
 
 import { useRef, useState } from "react";
+import Image from "next/image";
 import { motion, useReducedMotion } from "framer-motion";
 import { useLanguage } from "@/app/contexts/LanguageContext";
 import { SectionTransition } from "@/app/components/animations/SectionTransition";
 import { SectionHeader, SectionShell } from "@/app/components/layout/SectionShell";
-import { HOUSE_SHOTS } from "@/lib/energon-shots";
 import { useScrollClock } from "@/app/hooks/useScrollClock";
-
-const STEP_SHOTS = [
-  HOUSE_SHOTS.barber.desktop,
-  HOUSE_SHOTS.pages.desktop,
-  HOUSE_SHOTS.clinic.desktop,
-  HOUSE_SHOTS.custom.desktop,
-] as const;
 
 const MARKS = [
   "from-[#22d3ee] to-[#2563eb]",
@@ -101,10 +94,10 @@ export function ProcessSection() {
         />
 
         <ol ref={listRef} className="relative grid gap-4 pl-8 lg:hidden">
-          <span className="pointer-events-none absolute bottom-4 left-[0.7rem] top-4 w-px bg-[#c7d5e8]" aria-hidden />
+          <span className="pointer-events-none absolute hidden" aria-hidden />
           <span
             ref={mobileFillRef}
-            className="pointer-events-none absolute bottom-4 left-[0.7rem] top-4 w-px origin-top bg-[linear-gradient(180deg,#22d3ee,#2563eb_50%,#7c3aed)]"
+            className="pointer-events-none absolute hidden"
             style={{ transform: `scaleY(${reduce ? 1 : 0})` }}
             aria-hidden
           />
@@ -152,27 +145,22 @@ export function ProcessSection() {
             viewport={{ once: true, amount: 0.2 }}
             transition={{ duration: 0.8, ease: [0.22, 1, 0.36, 1] }}
           >
-            <div className="relative overflow-hidden rounded-[32px] bg-[#eef3fa] p-5 shadow-[0_24px_50px_-32px_rgba(37,99,235,0.32)]">
-              <ol className="grid gap-3">
-                {steps.map((step, index) => (
-                  <li key={step.number} className={`grid grid-cols-[4.5rem_1fr] items-center gap-3 rounded-[20px] bg-white p-3 ${index === Math.min(litCount, steps.length) - 1 || (litCount === 0 && index === 0) ? "ring-1 ring-[#2563eb]/30" : ""}`}>
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img src={STEP_SHOTS[index]} alt="" className="h-14 w-[4.5rem] rounded-[12px] object-cover object-center" />
-                    <span>
-                      <span className="block text-[13px] text-[#2563eb]">{step.number}</span>
-                      <span className="block text-[16px] leading-tight text-[var(--ink)]">{step.title}</span>
-                    </span>
-                  </li>
-                ))}
-              </ol>
+            <div className="relative aspect-[3/4] overflow-hidden rounded-[32px] shadow-[0_24px_50px_-32px_rgba(37,99,235,0.32)]">
+              <Image
+                src="/images/energon/fotos/iago.jpg"
+                alt="Iago Vilela"
+                fill
+                className="object-cover object-top"
+                sizes="(min-width: 1024px) 36vw, 92vw"
+              />
             </div>
           </motion.div>
 
           <ol ref={desktopListRef} className="relative z-10 min-w-0 lg:col-span-7 lg:pb-24">
-            <span className="pointer-events-none absolute bottom-2 left-[1.15rem] top-2 w-px bg-transparent" aria-hidden />
+            <span className="pointer-events-none absolute hidden" aria-hidden />
             <span
               ref={desktopFillRef}
-              className="pointer-events-none absolute bottom-2 left-[1.15rem] top-2 hidden w-px origin-top"
+              className="pointer-events-none absolute hidden"
               style={{ transform: `scaleY(${reduce ? 1 : 0})` }}
               aria-hidden
             />
