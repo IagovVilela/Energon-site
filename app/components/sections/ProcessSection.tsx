@@ -7,13 +7,7 @@ import { useLanguage } from "@/app/contexts/LanguageContext";
 import { SectionTransition } from "@/app/components/animations/SectionTransition";
 import { SectionHeader, SectionShell } from "@/app/components/layout/SectionShell";
 import { useScrollClock } from "@/app/hooks/useScrollClock";
-
-const MARKS = [
-  "from-[#22d3ee] to-[#2563eb]",
-  "from-[#2563eb] to-[#7c3aed]",
-  "from-[#7c3aed] to-[#22d3ee]",
-  "from-[#0b1220] to-[#2563eb]",
-] as const;
+import { PROCESS_ILLUSTRATIONS } from "@/app/components/sections/ProcessIllustrations";
 
 export function ProcessSection() {
   const { t } = useLanguage();
@@ -24,7 +18,6 @@ export function ProcessSection() {
   const desktopFillRef = useRef<HTMLSpanElement>(null);
   const progressRef = useRef(0);
   const [active, setActive] = useState(0);
-  const [open, setOpen] = useState(0);
   const [litCount, setLitCount] = useState(0);
 
   const steps = [
@@ -93,45 +86,47 @@ export function ProcessSection() {
           className="max-w-none"
         />
 
-        <ol ref={listRef} className="relative grid gap-4 pl-8 lg:hidden">
-          <span className="pointer-events-none absolute hidden" aria-hidden />
+        <ol ref={listRef} className="relative grid gap-3 pl-7 lg:hidden">
+          <span className="pointer-events-none absolute bottom-8 left-[9px] top-8 w-px bg-[#d7e6f7]" aria-hidden />
           <span
             ref={mobileFillRef}
-            className="pointer-events-none absolute hidden"
+            className="pointer-events-none absolute bottom-8 left-[9px] top-8 w-px origin-top bg-[linear-gradient(180deg,#22d3ee,#2563eb_52%,#7c3aed)]"
             style={{ transform: `scaleY(${reduce ? 1 : 0})` }}
             aria-hidden
           />
           {steps.map((step, index) => {
             const selected = index === active;
-            const expanded = open === index;
+            const lit = selected || reduce || litCount > index;
+            const Illustration = PROCESS_ILLUSTRATIONS[index] ?? PROCESS_ILLUSTRATIONS[0];
             return (
               <li key={step.number} className="relative">
                 <span
-                  className={`absolute -left-8 top-6 z-10 grid h-6 w-6 place-items-center rounded-full ${selected || reduce || litCount > index ? "bg-[#2563eb]" : "bg-white ring-1 ring-[#c7d5e8]"}`}
+                  className={`absolute -left-[22px] top-1/2 z-10 h-2.5 w-2.5 -translate-y-1/2 rounded-full ${lit ? "bg-[#2563eb] ring-2 ring-[#e8f7fb]" : "bg-white ring-1 ring-[#c7d5e8]"}`}
                   aria-hidden
                 />
-                <button
-                  type="button"
+                <article
                   data-process-step
-                  onClick={() => setOpen(index)}
-                  className={`w-full rounded-[24px] px-5 py-5 text-left ${selected ? "bg-[#e7f0fb]" : "bg-white"}`}
-                  aria-expanded={expanded}
+                  className={`rounded-[24px] px-4 py-4 ${selected ? "bg-[#e7f0fb]" : "bg-white"}`}
                 >
-                  <span className={`mb-4 block h-24 rounded-[18px] bg-gradient-to-br ${MARKS[index]}`} aria-hidden>
-                    <span className="block h-full w-full opacity-80" style={{ backgroundImage: "radial-gradient(circle at 20% 30%, rgba(255,255,255,0.45), transparent 42%), linear-gradient(90deg, transparent 48%, rgba(255,255,255,0.35) 50%, transparent 52%)" }} />
-                  </span>
-                  <span className="flex items-center gap-3">
-                    <span className={`grid h-9 w-9 place-items-center rounded-full text-[13px] font-medium ${selected ? "bg-[#2563eb] text-white" : "bg-white text-[#2563eb] ring-1 ring-[#c7d5e8]"}`}>
+                  <motion.div
+                    className="mb-3 h-[132px] overflow-hidden rounded-[18px]"
+                    initial={reduce ? false : { opacity: 0, y: 8 }}
+                    whileInView={{ opacity: 1, y: 0 }}
+                    viewport={{ once: true, amount: 0.45 }}
+                    transition={{ duration: reduce ? 0 : 0.42, ease: [0.22, 1, 0.36, 1] }}
+                  >
+                    <Illustration id={`process-m-${index}`} />
+                  </motion.div>
+                  <div className="flex items-start gap-3">
+                    <span className={`mt-0.5 grid h-8 w-8 shrink-0 place-items-center rounded-full text-[12px] font-medium ${selected ? "bg-[#2563eb] text-white" : "bg-white text-[#2563eb] ring-1 ring-[#c7d5e8]"}`}>
                       {step.number}
                     </span>
-                    <span className="text-[22px] leading-tight text-[var(--ink)]">{step.title}</span>
-                  </span>
-                  <span className={`grid ${expanded ? "mt-3 grid-rows-[1fr]" : "grid-rows-[0fr]"}`} style={{ transition: reduce ? "none" : "grid-template-rows 0.28s cubic-bezier(0.22, 1, 0.36, 1)" }}>
-                    <span className="overflow-hidden">
-                      <span className="block text-[16px] font-light leading-[1.5] text-[var(--ink-soft)]">{step.description}</span>
-                    </span>
-                  </span>
-                </button>
+                    <div className="min-w-0">
+                      <h3 className="text-[20px] leading-tight text-[var(--ink)]">{step.title}</h3>
+                      <p className="mt-2 text-[15px] font-light leading-[1.45] text-[var(--ink-soft)]">{step.description}</p>
+                    </div>
+                  </div>
+                </article>
               </li>
             );
           })}
@@ -156,32 +151,45 @@ export function ProcessSection() {
             </div>
           </motion.div>
 
-          <ol ref={desktopListRef} className="relative z-10 min-w-0 lg:col-span-7 lg:pb-24">
-            <span className="pointer-events-none absolute hidden" aria-hidden />
+          <ol ref={desktopListRef} className="relative z-10 min-w-0 lg:col-span-7 lg:pb-16">
+            <span className="pointer-events-none absolute bottom-6 left-[17px] top-4 w-px bg-[#d7e6f7]" aria-hidden />
             <span
               ref={desktopFillRef}
-              className="pointer-events-none absolute hidden"
+              className="pointer-events-none absolute bottom-6 left-[17px] top-4 w-px origin-top bg-[linear-gradient(180deg,#22d3ee,#2563eb_52%,#7c3aed)]"
               style={{ transform: `scaleY(${reduce ? 1 : 0})` }}
               aria-hidden
             />
             {steps.map((step, index) => {
               const lit = reduce || litCount > index;
+              const selected = index === active;
+              const Illustration = PROCESS_ILLUSTRATIONS[index] ?? PROCESS_ILLUSTRATIONS[0];
               return (
-                <li key={step.number} className="relative grid grid-cols-[2.5rem_1fr] gap-5 py-7 first:pt-0 last:pb-0 lg:py-14">
+                <li key={step.number} className="relative grid grid-cols-[2.25rem_1fr] gap-4 py-3 first:pt-0 last:pb-0">
                   <span
                     className="relative z-10 grid h-9 w-9 place-items-center rounded-full text-[13px] font-medium ring-1"
                     style={{
                       backgroundColor: lit ? "#2563eb" : "#ffffff",
                       color: lit ? "#ffffff" : "#2563eb",
-                      boxShadow: lit ? "0 0 18px rgba(34,211,238,0.55)" : "none",
                     }}
                   >
                     {step.number}
                   </span>
-                  <div>
-                    <h3 className="text-[26px] font-normal leading-tight text-[var(--ink)] lg:text-[30px]">{step.title}</h3>
-                    <p className="mt-3 max-w-xl text-[17px] font-light leading-[1.5] text-[var(--ink-soft)]">{step.description}</p>
-                  </div>
+                  <article
+                    data-process-step
+                    className={`rounded-[24px] px-4 py-4 ${selected ? "bg-[#e7f0fb]" : "bg-white"}`}
+                  >
+                    <motion.div
+                      className="mb-3 h-[148px] max-w-[420px] overflow-hidden rounded-[18px]"
+                      initial={reduce ? false : { opacity: 0, y: 8 }}
+                      whileInView={{ opacity: 1, y: 0 }}
+                      viewport={{ once: true, amount: 0.4 }}
+                      transition={{ duration: reduce ? 0 : 0.42, ease: [0.22, 1, 0.36, 1] }}
+                    >
+                      <Illustration id={`process-d-${index}`} />
+                    </motion.div>
+                    <h3 className="text-[26px] font-normal leading-tight text-[var(--ink)]">{step.title}</h3>
+                    <p className="mt-2 max-w-xl text-[16px] font-light leading-[1.5] text-[var(--ink-soft)]">{step.description}</p>
+                  </article>
                 </li>
               );
             })}
