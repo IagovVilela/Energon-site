@@ -431,7 +431,8 @@ export function ServicesSection() {
 
     let best: { left: number; top: number; origin: string; slideX: number; slideY: number; score: number } | null = null;
 
-    anchors.forEach((anchor, index) => {
+    for (let index = 0; index < anchors.length; index += 1) {
+      const anchor = anchors[index];
       const cardBox: Box = {
         left: anchor.left,
         top: anchor.top,
@@ -461,27 +462,28 @@ export function ServicesSection() {
       if (!best || score < best.score) {
         best = { left: anchor.left, top: anchor.top, origin: anchor.origin, slideX: anchor.slideX, slideY: anchor.slideY, score };
       }
-    });
+    }
 
     if (!best) return;
+    const chosen = best;
 
     setPreview((currentPreview) => {
       if (
         currentPreview.open &&
-        currentPreview.left === best.left &&
-        currentPreview.top === best.top &&
+        currentPreview.left === chosen.left &&
+        currentPreview.top === chosen.top &&
         currentPreview.width === width &&
-        currentPreview.origin === best.origin
+        currentPreview.origin === chosen.origin
       ) {
         return currentPreview;
       }
       return {
-        left: best.left,
-        top: best.top,
+        left: chosen.left,
+        top: chosen.top,
         width,
-        origin: best.origin,
-        slideX: best.slideX,
-        slideY: best.slideY,
+        origin: chosen.origin,
+        slideX: chosen.slideX,
+        slideY: chosen.slideY,
         open: true,
       };
     });
