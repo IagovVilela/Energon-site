@@ -40,33 +40,33 @@ export default async function Home() {
   let projects: HomeProject[] = [];
   let config: HomeSiteConfig | null = null;
 
-  try {
-    const [siteConfig, rows] = await Promise.all([
-      prisma.siteConfig.findUnique({ where: { id: "config" } }),
-      prisma.project.findMany({
-        orderBy: { createdAt: "desc" },
-        include: { images: true },
-      }),
-    ]);
-    config = siteConfig;
-    projects = rows.map((project) => ({
-      id: project.id,
-      title: project.title,
-      description: project.description,
-      imageUrl: project.imageUrl,
-      videoUrl: project.videoUrl,
-      link: project.link,
-      tags: project.tags,
-      category: project.category,
-      images: project.images.map((image) => ({ id: image.id, url: image.url })),
-    }));
-  } catch (error) {
-    console.error("ERRO ao buscar dados do banco:", error);
-    const local = await readLocalHomeContent();
-    if (local) {
-      config = local.config;
-      projects = local.projects;
-    } else {
+  const local = process.env.NODE_ENV !== "production" ? await readLocalHomeContent() : null;
+  if (local) {
+    config = local.config;
+    projects = local.projects;
+  } else {
+    try {
+      const [siteConfig, rows] = await Promise.all([
+        prisma.siteConfig.findUnique({ where: { id: "config" } }),
+        prisma.project.findMany({
+          orderBy: { createdAt: "desc" },
+          include: { images: true },
+        }),
+      ]);
+      config = siteConfig;
+      projects = rows.map((project) => ({
+        id: project.id,
+        title: project.title,
+        description: project.description,
+        imageUrl: project.imageUrl,
+        videoUrl: project.videoUrl,
+        link: project.link,
+        tags: project.tags,
+        category: project.category,
+        images: project.images.map((image) => ({ id: image.id, url: image.url })),
+      }));
+    } catch (error) {
+      console.error("ERRO ao buscar dados do banco:", error);
       projects = [];
     }
   }

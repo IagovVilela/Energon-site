@@ -45,6 +45,9 @@ yarn-error.log*
 dev.db
 dev.db-journal
 
+# Local visual verification frames
+/tmp-verify/
+
 # Uploads (development only - production should use cloud storage)
 # /public/uploads/*
 !/public/uploads/.gitkeep

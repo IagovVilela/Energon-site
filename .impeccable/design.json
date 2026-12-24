@@ -1,0 +1,400 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-22T23:32:00.000Z",
+  "title": "Design System: Energon",
+  "extensions": {
+    "colorMeta": {
+      "ground": {
+        "role": "neutral",
+        "displayName": "Ground",
+        "canonical": "hsl(140 33% 98%)",
+        "tonalRamp": [
+          "#14301c",
+          "#1f4d2c",
+          "#2d6b3d",
+          "#3f8a52",
+          "#6eaa7c",
+          "#a3c9ad",
+          "#d0e4d5",
+          "#eef6f0"
+        ]
+      },
+      "mint": {
+        "role": "neutral",
+        "displayName": "Mint",
+        "canonical": "#e7f4ec",
+        "tonalRamp": [
+          "#123024",
+          "#1d4c38",
+          "#2c6b4d",
+          "#3f8c66",
+          "#6eae8c",
+          "#a3ccb6",
+          "#cfe4d8",
+          "#e7f4ec"
+        ]
+      },
+      "panel": {
+        "role": "neutral",
+        "displayName": "Panel",
+        "canonical": "#ffffff",
+        "tonalRamp": [
+          "#1a1a1a",
+          "#333333",
+          "#4d4d4d",
+          "#666666",
+          "#8a8a8a",
+          "#b3b3b3",
+          "#d9d9d9",
+          "#ffffff"
+        ]
+      },
+      "ink": {
+        "role": "neutral",
+        "displayName": "Ink",
+        "canonical": "#06241c",
+        "tonalRamp": [
+          "#03140f",
+          "#06241c",
+          "#0c3a2c",
+          "#165544",
+          "#2a6d59",
+          "#4f8a78",
+          "#8fb3a6",
+          "#d5e6df"
+        ]
+      },
+      "ink-soft": {
+        "role": "neutral",
+        "displayName": "Ink Soft",
+        "canonical": "#3d5c52",
+        "tonalRamp": [
+          "#1a2824",
+          "#2a4039",
+          "#3d5c52",
+          "#54786c",
+          "#739689",
+          "#9bb5ab",
+          "#c5d4ce",
+          "#e8eeeb"
+        ]
+      },
+      "action": {
+        "role": "primary",
+        "displayName": "Action Green",
+        "canonical": "#3dcc7a",
+        "tonalRamp": [
+          "#0f3d24",
+          "#186338",
+          "#22874c",
+          "#2eab62",
+          "#3dcc7a",
+          "#74dba0",
+          "#a8e8c2",
+          "#d8f6e5"
+        ]
+      },
+      "leaf": {
+        "role": "primary",
+        "displayName": "Leaf",
+        "canonical": "#0f7a4a",
+        "tonalRamp": [
+          "#06281a",
+          "#0a452c",
+          "#0f7a4a",
+          "#1a9a60",
+          "#3cb57c",
+          "#72cba0",
+          "#a8dfc2",
+          "#d7f0e4"
+        ]
+      },
+      "on-ink": {
+        "role": "neutral",
+        "displayName": "On Ink",
+        "canonical": "#f4faf6",
+        "tonalRamp": [
+          "#14301c",
+          "#1f4d2c",
+          "#2d6b3d",
+          "#3f8a52",
+          "#6eaa7c",
+          "#a3c9ad",
+          "#d4e8da",
+          "#f4faf6"
+        ]
+      },
+      "on-ink-soft": {
+        "role": "neutral",
+        "displayName": "On Ink Soft",
+        "canonical": "#d5ebe1",
+        "tonalRamp": [
+          "#143028",
+          "#21483c",
+          "#316656",
+          "#4a8470",
+          "#74a894",
+          "#a3c8b8",
+          "#d5ebe1",
+          "#eef6f2"
+        ]
+      },
+      "mist": {
+        "role": "neutral",
+        "displayName": "Mist",
+        "canonical": "#c5ddd2",
+        "tonalRamp": [
+          "#163028",
+          "#24483c",
+          "#356656",
+          "#4d8472",
+          "#74a494",
+          "#9fc0b4",
+          "#c5ddd2",
+          "#e8f2ed"
+        ]
+      },
+      "border": {
+        "role": "neutral",
+        "displayName": "Border",
+        "canonical": "hsl(150 16% 84%)",
+        "tonalRamp": [
+          "#1c2822",
+          "#314038",
+          "#4a5e54",
+          "#678074",
+          "#8aa396",
+          "#adc0b6",
+          "#d0ddd6",
+          "#eef3f0"
+        ]
+      },
+      "error": {
+        "role": "neutral",
+        "displayName": "Error",
+        "canonical": "#b64400",
+        "tonalRamp": [
+          "#3d1700",
+          "#6b2800",
+          "#b64400",
+          "#d45c14",
+          "#e4844a",
+          "#eead86",
+          "#f5d0b8",
+          "#faeee6"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "display": {
+        "displayName": "Display",
+        "purpose": "Hero and closing CTA headlines only."
+      },
+      "headline": {
+        "displayName": "Headline",
+        "purpose": "Section titles."
+      },
+      "title": {
+        "displayName": "Title",
+        "purpose": "Row titles in outcomes, services, and process."
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "Section copy, lists, and form values."
+      },
+      "lead": {
+        "displayName": "Lead",
+        "purpose": "Hero subtitle."
+      },
+      "label": {
+        "displayName": "Label",
+        "purpose": "Nav, captions, field labels, and language switch."
+      },
+      "stat": {
+        "displayName": "Stat",
+        "purpose": "Published proof figures."
+      },
+      "action": {
+        "displayName": "Action",
+        "purpose": "Quote pill and secondary text-link labels."
+      }
+    },
+    "shadows": [
+      {
+        "name": "nav-scrolled",
+        "value": "0 10px 30px -18px rgba(6, 36, 28, 0.45)",
+        "purpose": "Floating nav after scroll or while the mobile menu is open."
+      },
+      {
+        "name": "menu-sheet",
+        "value": "0 16px 40px -24px rgba(6, 36, 28, 0.5)",
+        "purpose": "Mobile navigation sheet."
+      },
+      {
+        "name": "sticky-quote",
+        "value": "0 12px 30px -16px rgba(6, 36, 28, 0.55)",
+        "purpose": "Phone sticky quote pill after the hero action leaves view."
+      }
+    ],
+    "motion": [
+      {
+        "name": "cta-hover-lift",
+        "value": "transform 150ms ease, translateY(-2px)",
+        "purpose": "Primary pill hover; fill stays Action Green."
+      },
+      {
+        "name": "nav-link-fade",
+        "value": "opacity 150ms ease, 0.7",
+        "purpose": "Desktop nav link hover."
+      },
+      {
+        "name": "ease-cinematic",
+        "value": "cubic-bezier(0.16, 1, 0.3, 1)",
+        "purpose": "Project preview crossfade when records exist."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "sm",
+        "value": "640px"
+      },
+      {
+        "name": "md",
+        "value": "768px"
+      },
+      {
+        "name": "lg",
+        "value": "1024px"
+      },
+      {
+        "name": "xl",
+        "value": "1280px"
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Primary Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "Quote action on the hero, about, contact submit, and closing band.",
+      "html": "<a class=\"ds-btn-primary\" href=\"#contato\">Solicitar Orçamento</a>",
+      "css": ".ds-btn-primary { display: inline-flex; min-height: 44px; align-items: center; justify-content: center; border-radius: 9999px; background: #3dcc7a; padding: 12px 20px; color: #06241c; font-family: \"Schibsted Grotesk\", sans-serif; font-size: 16px; font-weight: 600; line-height: 1; text-decoration: none; transition: transform 150ms ease; } .ds-btn-primary:hover { transform: translateY(-2px); } .ds-btn-primary:focus-visible { outline: 2px solid #06241c; outline-offset: 3px; } .ds-btn-primary:active { transform: translateY(0); }"
+    },
+    {
+      "name": "Nav Quote Button",
+      "kind": "button",
+      "refersTo": "button-nav",
+      "description": "Compact quote pill in the desktop nav from 768px.",
+      "html": "<a class=\"ds-btn-nav\" href=\"#contato\">Orçamento</a>",
+      "css": ".ds-btn-nav { display: inline-flex; min-height: 44px; align-items: center; justify-content: center; border-radius: 9999px; background: #3dcc7a; padding: 10px 16px; color: #06241c; font-family: \"Schibsted Grotesk\", sans-serif; font-size: 14px; font-weight: 600; line-height: 1; text-decoration: none; transition: transform 150ms ease; } .ds-btn-nav:hover { transform: translateY(-2px); } .ds-btn-nav:focus-visible { outline: 2px solid #06241c; outline-offset: 3px; }"
+    },
+    {
+      "name": "Text Link",
+      "kind": "custom",
+      "refersTo": "link-text",
+      "description": "Secondary action beside the quote pill, such as Ver Projetos.",
+      "html": "<a class=\"ds-link-text\" href=\"#portfolio\">Ver Projetos</a>",
+      "css": ".ds-link-text { display: inline-flex; align-items: center; color: #06241c; font-family: \"Schibsted Grotesk\", sans-serif; font-size: 16px; font-weight: 500; text-decoration: none; text-underline-offset: 4px; } .ds-link-text:hover { text-decoration: underline; } .ds-link-text:focus-visible { outline: 2px solid #06241c; outline-offset: 3px; }"
+    },
+    {
+      "name": "Navigation Bar",
+      "kind": "nav",
+      "refersTo": "nav-bar",
+      "description": "Fixed 56px white pill with wordmark, section links, language switch, and quote action.",
+      "html": "<nav class=\"ds-nav-bar\"><a class=\"ds-nav-brand\" href=\"#conteudo\">Energon</a><div class=\"ds-nav-links\"><a href=\"#sobre\">Sobre</a><a href=\"#servicos\">Serviços</a><a href=\"#portfolio\">Portfólio</a></div><a class=\"ds-btn-nav\" href=\"#contato\">Orçamento</a></nav>",
+      "css": ".ds-nav-bar { display: flex; height: 56px; max-width: 1200px; align-items: center; justify-content: space-between; gap: 12px; border-radius: 9999px; background: rgba(255,255,255,0.8); padding: 0 20px; font-family: \"Schibsted Grotesk\", sans-serif; } .ds-nav-brand { color: #06241c; font-size: 18px; font-weight: 600; letter-spacing: -0.025em; text-decoration: none; } .ds-nav-links { display: flex; gap: 20px; } .ds-nav-links a { color: #06241c; font-size: 15px; text-decoration: none; } .ds-nav-links a:hover { opacity: 0.7; } .ds-nav-bar .ds-btn-nav { display: inline-flex; min-height: 44px; align-items: center; border-radius: 9999px; background: #3dcc7a; padding: 10px 16px; color: #06241c; font-size: 14px; font-weight: 600; text-decoration: none; } .ds-nav-brand:focus-visible, .ds-nav-links a:focus-visible, .ds-nav-bar .ds-btn-nav:focus-visible { outline: 2px solid #06241c; outline-offset: 3px; }"
+    },
+    {
+      "name": "Pain Chip",
+      "kind": "chip",
+      "refersTo": "chip",
+      "description": "White pill on the mint pain tray.",
+      "html": "<span class=\"ds-chip\">Tudo ainda vive em planilha</span>",
+      "css": ".ds-chip { display: inline-flex; border-radius: 9999px; background: #ffffff; padding: 8px 16px; color: #06241c; font-family: \"Schibsted Grotesk\", sans-serif; font-size: 15px; }"
+    },
+    {
+      "name": "Content Panel",
+      "kind": "card",
+      "refersTo": "panel",
+      "description": "Flat white 28px tray for proof figures, about blocks, and the contact form.",
+      "html": "<div class=\"ds-panel\"><p class=\"ds-stat\">+50</p><p class=\"ds-stat-label\">Projetos entregues</p></div>",
+      "css": ".ds-panel { border-radius: 28px; background: #ffffff; padding: 40px; } .ds-stat { margin: 0; color: #06241c; font-family: \"Schibsted Grotesk\", sans-serif; font-size: 48px; font-weight: 600; line-height: 1; font-variant-numeric: tabular-nums; } .ds-stat-label { margin: 8px 0 0; color: #3d5c52; font-family: \"Schibsted Grotesk\", sans-serif; font-size: 14px; line-height: 1.35; }"
+    },
+    {
+      "name": "Text Field",
+      "kind": "input",
+      "refersTo": "input",
+      "description": "Mint contact field with 16px corners and a light green-gray stroke.",
+      "html": "<label class=\"ds-field\"><span>Nome</span><input class=\"ds-input\" name=\"name\" placeholder=\"Seu nome\" /></label>",
+      "css": ".ds-field { display: flex; flex-direction: column; gap: 8px; font-family: \"Schibsted Grotesk\", sans-serif; } .ds-field span { color: #3d5c52; font-size: 14px; } .ds-input { height: 48px; width: 100%; border: 1px solid #d0ddd6; border-radius: 16px; background: #e7f4ec; padding: 8px 12px; color: #06241c; font-family: \"Schibsted Grotesk\", sans-serif; font-size: 17px; caret-color: #06241c; } .ds-input::placeholder { color: #3b544d; } .ds-input:focus-visible { outline: 2px solid #06241c; outline-offset: 3px; }"
+    },
+    {
+      "name": "Ink Band",
+      "kind": "card",
+      "refersTo": "ink-band",
+      "description": "Deep green panel or full-bleed close with mint-tinted copy and a quote pill.",
+      "html": "<div class=\"ds-ink-band\"><p>Cada negócio é diferente. Veja abaixo como posso ajudar no seu caso.</p><a class=\"ds-btn-primary\" href=\"#servicos\">Ver como posso ajudar</a></div>",
+      "css": ".ds-ink-band { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px; border-radius: 28px; background: #06241c; padding: 40px; color: #ffffff; } .ds-ink-band p { margin: 0; max-width: 36rem; color: #d5ebe1; font-family: \"Schibsted Grotesk\", sans-serif; font-size: 17px; line-height: 1.47; } .ds-ink-band .ds-btn-primary { display: inline-flex; min-height: 44px; align-items: center; border-radius: 9999px; background: #3dcc7a; padding: 12px 20px; color: #06241c; font-family: \"Schibsted Grotesk\", sans-serif; font-size: 16px; font-weight: 600; text-decoration: none; } .ds-ink-band .ds-btn-primary:hover { transform: translateY(-2px); } .ds-ink-band .ds-btn-primary:focus-visible { outline: 2px solid #f4faf6; outline-offset: 3px; }"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Mint Offer Desk",
+    "overview": "The public homepage is a quote desk on a pale green field. One left-aligned promise sits in Schibsted Grotesk, a bright green pill asks for the quote, and the rest of the page proves the offer with Energon’s own copy, published figures, and delivered work. Depth comes from mint, ground, white panels, and deep-green bands — not from glass, glow, or a dark canvas.\n\nThe Healthus.ai pattern set the pacing: promise, visible quote action, proof, work, services, close. Energon keeps its own name, Portuguese and English copy, and the figures already published on the site. The rejected Apple-like public look and the slip, folder, and plate worlds stay off this surface. Healthus claims, healthcare language, client-logo walls, and invented statistics stay off it too.",
+    "keyCharacteristics": [
+      "Pale ground (`#f8fcf9`) with mint (`#e7f4ec`) hero and muted bands",
+      "Deep green ink (`#06241c`) and bright action pills (`#3dcc7a`) with ink labels",
+      "Self-hosted Schibsted Grotesk for display and body",
+      "Large left-aligned grotesque headlines; leaf (`#0f7a4a`) only on the closing hero phrase and small success marks",
+      "Rounded white panels (28px) and fully rounded pills; content panels sit flat"
+    ],
+    "rules": [
+      {
+        "name": "The Action Fill Rule",
+        "body": "The only filled call to action is Action Green with ink type. Secondary movement is an ink text link, not a second filled button.",
+        "section": "colors"
+      },
+      {
+        "name": "The Leaf Phrase Rule",
+        "body": "Leaf is a phrase and a mark, not a field. Large surfaces stay ground, mint, panel, or ink.",
+        "section": "colors"
+      },
+      {
+        "name": "The One Grotesk Rule",
+        "body": "Public display and body are Schibsted Grotesk. Do not introduce a second display face on this surface.",
+        "section": "typography"
+      },
+      {
+        "name": "The Left Desk Rule",
+        "body": "Headlines, leads, and section titles stay left-aligned. The mint field is the canvas; the type does not center itself into a poster.",
+        "section": "typography"
+      },
+      {
+        "name": "The Flat Panel Rule",
+        "body": "Content panels, proof trays, and the contact form have no shadow. If a surface is not floating chrome, it sits by fill.",
+        "section": "elevation"
+      }
+    ],
+    "dos": [
+      "Do keep the public field on Ground (`#f8fcf9`) and Mint (`#e7f4ec`), with Ink (`#06241c`) type and Action Green (`#3dcc7a`) quote pills.",
+      "Do set public type in self-hosted Schibsted Grotesk, with display at `clamp(2.6rem, 7vw, 5.4rem)` / 600 / -0.04em.",
+      "Do put the quote request on a 44px Action Green pill with ink type, in the hero, the nav from `md`, and the contact submit.",
+      "Do house grouped content in 28px white panels and keep those panels flat.",
+      "Do show Energon’s published figures, real portfolio records, and the existing Portuguese and English copy.",
+      "Do use Leaf (`#0f7a4a`) for the hero’s closing phrase and small confirmation marks."
+    ],
+    "donts": [
+      "Don't restore the white Apple canvas, electric-blue pills, or Inter as the public display face.",
+      "Don't copy Healthus claims, healthcare language, client-logo rows, or invented statistics onto this page.",
+      "Don't invent clients, specialties, or results beyond the copy and figures already published.",
+      "Don't fill a second competing action color; keep secondary actions as ink text links.",
+      "Don't put drop shadows on content panels; reserve soft ink shadows for the scrolled nav, menu sheet, and sticky quote pill.",
+      "Don't set quote-pill labels in white on Action Green."
+    ]
+  },
+  "designMdFingerprint": {
+    "algorithm": "sha256",
+    "normalization": "lf-v1",
+    "digest": "22866104f589c620a409b33d8f7fec1b1b30b08cb4625cade8fb3e028e692dd1"
+  }
+}
