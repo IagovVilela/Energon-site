@@ -38,6 +38,14 @@ export function SmoothScroll({ children }: SmoothScrollProps) {
 
     lenis.on("scroll", onScroll);
     onScroll();
+    const onHome = window.location.pathname === "/";
+    if (!onHome) window.scrollTo(0, 0);
+    const restored = onHome ? window.scrollY : 0;
+    if (restored > 0) {
+      window.scrollTo(0, restored);
+      lenis.scrollTo(restored, { immediate: true });
+      onScroll();
+    }
 
     return () => {
       lenis.off("scroll", onScroll);

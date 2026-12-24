@@ -54,7 +54,7 @@ export function ContactRail() {
                 item.tone === "brand"
                   ? "bg-[linear-gradient(135deg,#22d3ee,#2563eb_52%,#7c3aed)] text-white"
                   : item.tone === "halo"
-                    ? "bg-[#2563eb] text-white"
+                    ? "bg-[#128C7E] text-white"
                     : "text-[var(--ink)]"
               }`}
             >

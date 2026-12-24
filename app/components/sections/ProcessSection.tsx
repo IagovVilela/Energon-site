@@ -8,11 +8,20 @@ import { SectionTransition } from "@/app/components/animations/SectionTransition
 import { SectionHeader, SectionShell } from "@/app/components/layout/SectionShell";
 import { useScrollClock } from "@/app/hooks/useScrollClock";
 
+const MARKS = [
+  "from-[#22d3ee] to-[#2563eb]",
+  "from-[#2563eb] to-[#7c3aed]",
+  "from-[#7c3aed] to-[#22d3ee]",
+  "from-[#0b1220] to-[#2563eb]",
+] as const;
+
 export function ProcessSection() {
   const { t } = useLanguage();
   const reduce = useReducedMotion();
   const listRef = useRef<HTMLOListElement>(null);
   const [progress, setProgress] = useState(0);
+  const [active, setActive] = useState(0);
+  const [open, setOpen] = useState(0);
 
   const steps = [
     { number: "01", title: t("process.step1.title"), description: t("process.step1.desc") },
@@ -34,24 +43,83 @@ export function ProcessSection() {
     const travel = Math.max(1, rect.height - (start - end));
     const next = Math.min(1, Math.max(0, (start - rect.top) / travel));
     setProgress((current) => (Math.abs(current - next) < 0.004 ? current : next));
+
+    const cards = [...list.querySelectorAll<HTMLElement>("[data-process-step]")];
+    const line = window.innerHeight * 0.5;
+    let best = 0;
+    let distance = Number.POSITIVE_INFINITY;
+    cards.forEach((card, index) => {
+      const box = card.getBoundingClientRect();
+      const gap = Math.abs((box.top + box.bottom) / 2 - line);
+      if (gap < distance) {
+        distance = gap;
+        best = index;
+      }
+    });
+    setActive((current) => (current === best ? current : best));
   });
 
   return (
     <SectionTransition variant="none">
-      <SectionShell id="processo" tone="default" labelledBy="processo-heading" className="overflow-visible">
+      <SectionShell id="processo" tone="default" labelledBy="processo-heading" className="overflow-visible pb-28 lg:pb-0">
         <SectionHeader
           label={t("nav.process")}
           title={
             <span id="processo-heading">
-              {t("process.title.prefix")}{" "}
-              <span className="title-wash">{t("process.title.highlight")}</span>
+              <span className="title-split">
+                <span>{t("process.title.prefix")}</span>
+                <span className="title-wash">{t("process.title.highlight")}</span>
+              </span>
             </span>
           }
           subtitle={t("process.subtitle")}
           className="max-w-none"
         />
 
-        <div className="grid items-start gap-10 lg:grid-cols-12 lg:gap-16">
+        <ol ref={listRef} className="relative grid gap-4 pl-8 lg:hidden">
+          <span className="pointer-events-none absolute bottom-4 left-[0.7rem] top-4 w-px bg-[#c7d5e8]" aria-hidden />
+          <span
+            className="pointer-events-none absolute bottom-4 left-[0.7rem] top-4 w-px origin-top bg-[linear-gradient(180deg,#22d3ee,#2563eb_50%,#7c3aed)]"
+            style={{ transform: `scaleY(${reduce ? 1 : progress})` }}
+            aria-hidden
+          />
+          {steps.map((step, index) => {
+            const selected = index === active;
+            const expanded = open === index;
+            return (
+              <li key={step.number} className="relative">
+                <span
+                  className={`absolute -left-8 top-6 z-10 grid h-6 w-6 place-items-center rounded-full ${selected || reduce || progress >= index / 3 - 0.02 ? "bg-[#2563eb]" : "bg-white ring-1 ring-[#c7d5e8]"}`}
+                  aria-hidden
+                />
+                <button
+                  type="button"
+                  data-process-step
+                  onClick={() => setOpen(index)}
+                  className={`w-full rounded-[24px] px-5 py-5 text-left ${selected ? "bg-[#e7f0fb]" : "bg-white"}`}
+                  aria-expanded={expanded}
+                >
+                  <span className={`mb-4 block h-24 rounded-[18px] bg-gradient-to-br ${MARKS[index]}`} aria-hidden>
+                    <span className="block h-full w-full opacity-80" style={{ backgroundImage: "radial-gradient(circle at 20% 30%, rgba(255,255,255,0.45), transparent 42%), linear-gradient(90deg, transparent 48%, rgba(255,255,255,0.35) 50%, transparent 52%)" }} />
+                  </span>
+                  <span className="flex items-center gap-3">
+                    <span className={`grid h-9 w-9 place-items-center rounded-full text-[13px] font-medium ${selected ? "bg-[#2563eb] text-white" : "bg-white text-[#2563eb] ring-1 ring-[#c7d5e8]"}`}>
+                      {step.number}
+                    </span>
+                    <span className="text-[22px] leading-tight text-[var(--ink)]">{step.title}</span>
+                  </span>
+                  <span className={`grid ${expanded ? "mt-3 grid-rows-[1fr]" : "grid-rows-[0fr]"}`} style={{ transition: reduce ? "none" : "grid-template-rows 0.28s cubic-bezier(0.22, 1, 0.36, 1)" }}>
+                    <span className="overflow-hidden">
+                      <span className="block text-[16px] font-light leading-[1.5] text-[var(--ink-soft)]">{step.description}</span>
+                    </span>
+                  </span>
+                </button>
+              </li>
+            );
+          })}
+        </ol>
+
+        <div className="hidden items-start gap-10 lg:grid lg:grid-cols-12 lg:gap-16">
           <motion.div
             className="relative z-0 min-w-0 lg:sticky lg:top-28 lg:col-span-5"
             initial={reduce ? false : { opacity: 0, y: 32 }}
@@ -70,7 +138,7 @@ export function ProcessSection() {
             </div>
           </motion.div>
 
-          <ol ref={listRef} className="relative z-10 min-w-0 lg:col-span-7 lg:pb-24">
+          <ol className="relative z-10 min-w-0 lg:col-span-7 lg:pb-24">
             <span className="pointer-events-none absolute bottom-2 left-[1.15rem] top-2 w-px bg-[#c7d5e8]" aria-hidden />
             <span
               className="pointer-events-none absolute bottom-2 left-[1.15rem] top-2 w-px origin-top bg-[linear-gradient(180deg,#22d3ee,#2563eb_50%,#7c3aed)]"

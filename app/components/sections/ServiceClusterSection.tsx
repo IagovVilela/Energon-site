@@ -80,10 +80,10 @@ export function ServiceClusterSection() {
   }, [reduce]);
 
   return (
-    <SectionShell id="ecossistema-servicos" labelledBy="cluster-heading" className="overflow-visible">
+    <SectionShell id="ecossistema-servicos" labelledBy="cluster-heading" className="overflow-x-clip pb-36 lg:pb-0">
       <div
         ref={stageRef}
-        className="relative mx-auto aspect-square w-full max-w-[22.5rem] sm:max-w-[30rem] lg:max-w-[36rem]"
+        className="relative mx-auto aspect-square w-full max-w-[22.5rem] sm:max-w-[30rem] lg:max-w-[32rem]"
       >
         <svg className="pointer-events-none absolute inset-0 h-full w-full" viewBox="0 0 400 400" fill="none" aria-hidden>
           <circle cx="200" cy="200" r="132" stroke="rgba(37,99,235,0.34)" strokeWidth="1.15" strokeDasharray="3 8" />
@@ -98,7 +98,7 @@ export function ServiceClusterSection() {
               activeKey={current?.key ?? "hint"}
               reduce={reduce}
               items={[
-                { key: "hint", node: <p className="text-[13px] font-light leading-[1.4] text-[var(--copy)] sm:text-[15px] sm:leading-[1.45]">{t("cluster.hint")}</p> },
+                { key: "hint", node: <p className="text-[13px] font-light leading-[1.4] text-[var(--copy)] sm:text-[15px] sm:leading-[1.45]"><span className="lg:hidden">{t("cluster.hintMobile")}</span><span className="hidden lg:inline">{t("cluster.hint")}</span></p> },
                 ...NODES.map((node) => ({
                   key: node.key,
                   node: (
@@ -129,9 +129,21 @@ export function ServiceClusterSection() {
                 zIndex: selected ? 20 : 12,
               }}
               onMouseEnter={() => setActive(node.key)}
-              onMouseLeave={() => setActive(null)}
+              onMouseLeave={() => {
+                if (window.matchMedia("(hover: hover) and (min-width: 1024px)").matches) setActive(null);
+              }}
               onFocus={() => setActive(node.key)}
-              onBlur={() => setActive(null)}
+              onBlur={() => {
+                if (window.matchMedia("(hover: hover) and (min-width: 1024px)").matches) setActive(null);
+              }}
+              onClick={(event) => {
+                if (window.matchMedia("(min-width: 1024px) and (hover: hover)").matches) return;
+                event.preventDefault();
+                setActive(node.key);
+                requestAnimationFrame(() => {
+                  document.getElementById("cluster-open")?.scrollIntoView({ block: "center", behavior: "smooth" });
+                });
+              }}
             >
               <span
                 className="absolute inset-[-18%] rounded-full opacity-70 blur-xl"
@@ -144,13 +156,22 @@ export function ServiceClusterSection() {
                 } ${selected ? "scale-110" : "scale-100"}`}
                 style={{ boxShadow: selected ? `0 0 28px ${node.glow}` : undefined }}
               >
-                <Image src={node.logo} alt={t(node.title)} fill className="object-contain object-center p-[5%]" sizes="160px" />
+                <Image src={node.logo} alt={t(node.title)} fill className="object-contain object-center p-[6%]" sizes="160px" />
               </span>
             </a>
           );
         })}
       </div>
-      <p className="mx-auto mt-6 max-w-xl text-center text-[16px] font-light leading-[1.5] text-[var(--copy)]">{t("cluster.body")}</p>
+      {current ? (
+        <div className="mx-auto mt-4 max-w-md text-center lg:hidden">
+          <p className="text-[18px] font-medium text-[var(--ink)]">{t(current.title)}</p>
+          <p className="mt-1 text-[15px] font-light leading-[1.45] text-[var(--copy)]">{t(current.line)}</p>
+          <a id="cluster-open" href={SERVICE_HREF[current.key]} className="mt-3 inline-flex h-11 items-center rounded-full bg-[#2563eb] px-4 text-[15px] text-white">
+            {t("house.open")}
+          </a>
+        </div>
+      ) : null}
+      <p className="mx-auto mt-6 max-w-xl pb-32 text-center text-[16px] font-light leading-[1.5] text-[var(--copy)] lg:pb-0">{t("cluster.body")}</p>
     </SectionShell>
   );
 }

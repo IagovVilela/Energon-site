@@ -43,12 +43,15 @@ function WhyVisual({ itemKey, active }: { itemKey: WhyKey; active: boolean }) {
       );
     case "calm":
       return (
-        // eslint-disable-next-line @next/next/no-img-element
-        <img
-          src={CLINIC_SHOT}
-          alt={active ? "Ilustração do Gestor de Consultas com as informações do paciente num lugar só" : ""}
-          className="h-full w-full object-contain object-center"
-        />
+        <figure className="flex h-full w-full flex-col">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src={CLINIC_SHOT}
+            alt={active ? "Gestor de Consultas com as informações do paciente num lugar só" : ""}
+            className="min-h-0 w-full flex-1 object-contain object-center"
+          />
+          <figcaption className="pt-2 text-center text-[12px] font-medium text-[#2563eb]">Gestor de Consultas</figcaption>
+        </figure>
       );
     case "grow":
       return (
@@ -154,7 +157,10 @@ export function WhyServicesSection() {
     return (
       <div>
         <h3 className="mb-6 text-[28px] font-normal text-[var(--ink)] lg:text-[32px]">
-          {t("diff.title")} {t("diff.highlight")}
+          <span className="title-split">
+            <span>{t("diff.title")}</span>
+            <span>{t("diff.highlight")}</span>
+          </span>
         </h3>
         <div className="grid gap-10">
           {ITEMS.map((item) => (
@@ -177,7 +183,10 @@ export function WhyServicesSection() {
   return (
     <div>
       <h3 className="mb-6 text-[28px] font-normal text-[var(--ink)] lg:mb-8 lg:text-[32px]">
-        {t("diff.title")} {t("diff.highlight")}
+        <span className="title-split">
+          <span>{t("diff.title")}</span>
+          <span>{t("diff.highlight")}</span>
+        </span>
       </h3>
       <div className="grid items-start gap-6 lg:grid-cols-2 lg:gap-x-14">
         <div

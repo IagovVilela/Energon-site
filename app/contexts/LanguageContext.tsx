@@ -79,6 +79,7 @@ const translations = {
         'nav.menuClose': 'Fechar menu',
         'nav.about': 'Sobre',
         'nav.services': 'Serviços',
+        'nav.segments': 'Segmentos',
         'nav.portfolio': 'Portfólio',
         'nav.process': 'Processo',
         'nav.contact': 'Contato',
@@ -201,6 +202,7 @@ const translations = {
 
         'house.title': 'Serviços da casa',
         'house.signature': 'um serviço ENERGON',
+        'house.open': 'Ver o serviço',
         'house.barber.title': 'BARBERNEGON',
         'house.barber.short': 'Site com a cara da barbearia e agenda no celular.',
         'house.barber.desc': 'Site com a cara da barbearia, agendamento pelo celular, agenda, equipe, caixa e clube de assinaturas. O Plus+ inclui atendimento no WhatsApp que responde e agenda.',
@@ -227,6 +229,7 @@ const translations = {
         'cluster.title': 'Quatro serviços, uma casa',
         'cluster.body': 'Enerpages, BARBERNEGON, Gestor de Consultas e Aprenda Aqui nascem da mesma Energon. Cada um resolve um tipo de negócio, e o sistema sob medida entra quando a regra não cabe em um produto pronto.',
         'cluster.hint': 'Passe o mouse ou toque em um serviço para ver o que ele faz.',
+        'cluster.hintMobile': 'Toque em um serviço para ver o que ele faz.',
         'segments.title': 'Para quem a Energon trabalha',
         'segments.subtitle': 'Barbearias, clínicas, escritórios, lojas e quem presta serviço. O sistema acompanha a rotina de cada um.',
         'segments.barber.title': 'Barbearias',
@@ -349,6 +352,7 @@ const translations = {
         'nav.menuClose': 'Close menu',
         'nav.about': 'About',
         'nav.services': 'Services',
+        'nav.segments': 'Segments',
         'nav.portfolio': 'Portfolio',
         'nav.process': 'Process',
         'nav.contact': 'Contact',
@@ -471,6 +475,7 @@ const translations = {
 
         'house.title': 'House services',
         'house.signature': 'um serviço ENERGON',
+        'house.open': 'View the service',
         'house.barber.title': 'BARBERNEGON',
         'house.barber.short': 'A barbershop site with booking on the phone.',
         'house.barber.desc': 'A site that looks like the barbershop, with phone booking, schedule, team, checkout, and a membership club. Plus+ adds WhatsApp replies and booking.',
@@ -497,6 +502,7 @@ const translations = {
         'cluster.title': 'Four services, one studio',
         'cluster.body': 'Enerpages, BARBERNEGON, Gestor de Consultas, and Aprenda Aqui come from the same Energon. Each one serves a kind of business, and a custom system enters when the rule does not fit a ready product.',
         'cluster.hint': 'Hover or tap a service to see what it does.',
+        'cluster.hintMobile': 'Tap a service to see what it does.',
         'segments.title': 'Who Energon works with',
         'segments.subtitle': 'Barbershops, clinics, offices, shops, and service providers. The system follows each routine.',
         'segments.barber.title': 'Barbershops',
@@ -560,9 +566,11 @@ export function LanguageProvider({ children }: { children: ReactNode }) {
 
     useEffect(() => {
         document.documentElement.lang = language === 'en' ? 'en' : 'pt-BR';
-        document.title = language === 'en'
-            ? 'Energon | Digital Solutions for Your Business'
-            : 'Energon | Soluções Digitais para o Seu Negócio';
+        if (window.location.pathname === '/') {
+            document.title = language === 'en'
+                ? 'Energon | Digital Solutions for Your Business'
+                : 'Energon | Soluções Digitais para o Seu Negócio';
+        }
     }, [language]);
 
     const t = (key: string): string => {

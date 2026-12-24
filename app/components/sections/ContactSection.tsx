@@ -45,7 +45,7 @@ export function ContactSection({ config }: { config?: ContactConfig | null }) {
 
   return (
     <SectionTransition variant="none">
-      <SectionShell id="contato" tone="default" labelledBy="contato-heading">
+      <SectionShell id="contato" tone="default" labelledBy="contato-heading" className="pb-44 lg:pr-28">
         <div className="grid lg:grid-cols-2 gap-10 lg:gap-16">
           <div>
             <div className="mb-8 flex items-center gap-8">

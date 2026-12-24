@@ -33,10 +33,10 @@ export function AboutSection({ config }: { config?: AboutConfig | null }) {
         <div className="grid items-center gap-12 lg:grid-cols-12 lg:gap-16">
           <motion.figure
             className="relative z-0 min-w-0 overflow-hidden lg:col-span-5"
-            initial={reduce ? false : { opacity: 0 }}
+            initial={false}
             whileInView={{ opacity: 1 }}
-            viewport={{ once: true, amount: 0.4 }}
-            transition={{ duration: 0.8, ease: [0.22, 1, 0.36, 1] }}
+            viewport={{ once: true, amount: 0.15 }}
+            transition={{ duration: reduce ? 0 : 0.45, ease: [0.22, 1, 0.36, 1] }}
           >
             <div className="relative aspect-[3/4] overflow-hidden rounded-[40px] shadow-[0_24px_50px_-32px_rgba(37,99,235,0.35)]">
               <Image

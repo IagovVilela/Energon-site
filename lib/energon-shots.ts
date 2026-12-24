@@ -22,7 +22,7 @@ export const SERVICE_SHOTS: Record<ShotKey, ServiceShot> = {
   pages: {
     key: "pages",
     title: "Enerpages",
-    desktop: "/images/energon/servicos/enerpages-desktop.jpg",
+    desktop: "/images/energon/servicos/servico-enerpages.webp",
   },
   review: {
     key: "review",
@@ -47,6 +47,20 @@ export const SERVICE_SHOTS: Record<ShotKey, ServiceShot> = {
   },
 };
 
+export function visualForProjectTitle(title: string): { desktop: string; mobile?: string } | undefined {
+  const value = title.toLowerCase();
+  if (value.includes("barber") || value.includes("barbe")) return SERVICE_SHOTS.barber;
+  if (value.includes("gastos") || value.includes("financ")) return { desktop: "/images/energon/servicos/servico-gastos.png" };
+  if (value.includes("treino") || value.includes("personal")) return undefined;
+  if (value.includes("consulta") || value.includes("clinic")) return SERVICE_SHOTS.clinic;
+  if (value.includes("review")) return SERVICE_SHOTS.review;
+  if (value.includes("aprenda")) return SERVICE_SHOTS.learn;
+  if (value.includes("enerpage")) return SERVICE_SHOTS.pages;
+  if (value.includes("gringo")) return SERVICE_SHOTS.gringo;
+  if (value.includes("portf")) return SERVICE_SHOTS.portfolio;
+  return undefined;
+}
+
 export const SERVICE_LOGOS = {
   barber: "/images/energon/logos/barbernegon-navy.png",
   clinic: "/images/energon/logos/gestor.png",
@@ -64,6 +78,7 @@ export const ORBIT_LOGOS = {
   gastos: "/images/energon/logos/logo-financeiro.png",
   review: "/images/energon/logos/logo-avalie-e-ganhe.png",
   gringo: "/images/energon/logos/logo-gringotell.png",
+  custom: "/images/energon/logos/logo-energon-badge.png",
 } as const;
 
 export const HOUSE_SHOTS = {
@@ -77,14 +92,12 @@ export const HOUSE_SHOTS = {
     key: "clinic" as const,
     title: "Gestor de Consultas",
     desktop: "/images/energon/servicos/servico-gestor-de-consultas.webp",
-    illustration: true,
     composed: true,
   },
   pages: {
     key: "pages" as const,
     title: "Enerpages",
     desktop: "/images/energon/servicos/servico-enerpages.webp",
-    example: true,
     composed: true,
   },
   learn: {
@@ -97,17 +110,16 @@ export const HOUSE_SHOTS = {
     key: "custom" as const,
     title: "Sistemas sob medida",
     desktop: "/images/energon/servicos/servico-sistemas-sob-medida.webp",
-    illustration: true,
     composed: true,
   },
 } as const;
 
 export const SEGMENT_SHOTS = {
-  barber: { src: SERVICE_SHOTS.barber.desktop, kind: "screen" as const, fit: "cover" as const },
-  clinic: { src: "/images/energon/segmentos/clinicas-saude.webp", kind: "illustration" as const, labeled: true, fit: "cover" as const },
-  law: { src: "/images/energon/segmentos/advogados.webp", kind: "illustration" as const, labeled: true, fit: "cover" as const },
-  shop: { src: "/images/energon/segmentos/lojas-comercio.webp", kind: "example" as const, labeled: true, fit: "cover" as const },
-  provider: { src: "/images/energon/segmentos/prestadores-servico.webp", kind: "example" as const, labeled: true, fit: "cover" as const },
+  barber: { src: "/images/energon/fotos/segment-barbearia.jpg", kind: "photo" as const, fit: "cover" as const },
+  clinic: { src: "/images/energon/segmentos/clinicas-saude.webp", kind: "photo" as const, fit: "cover" as const },
+  law: { src: "/images/energon/segmentos/advogados.webp", kind: "illustration" as const, fit: "contain" as const },
+  shop: { src: "/images/energon/segmentos/lojas-comercio.webp", kind: "example" as const, fit: "contain" as const },
+  provider: { src: "/images/energon/segmentos/prestadores-servico.webp", kind: "example" as const, fit: "contain" as const },
 } as const;
 
 export const PORTFOLIO_SHOTS: ServiceShot[] = [
@@ -130,7 +142,7 @@ export const ECOSYSTEM_SHOTS: Record<string, ServiceShot & { illustration?: bool
 
 export const SEGMENT_PHOTOS = [
   "/images/energon/servicos/barbernegon-desktop.png",
-  "/images/energon/servicos/enerpages-desktop.jpg",
+  "/images/energon/servicos/servico-enerpages.webp",
   "/images/energon/servicos/gestor-consulta-desktop.png",
   "/images/energon/servicos/reviewweb-desktop.png",
   "/images/energon/servicos/gringotell-desktop.png",

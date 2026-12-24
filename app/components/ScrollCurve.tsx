@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 import { useReducedMotion } from "framer-motion";
 import { subscribeScroll } from "@/lib/scroll-clock";
 
@@ -110,14 +110,21 @@ function collectObstacles() {
   const boxes: Obstacle[] = [];
   const seen = new Set<Element>();
   document
-    .querySelectorAll("section header, h1, h2, h3, p, li, img, button, a, figure, blockquote, .editorial-label, .rise")
+    .querySelectorAll("section header, section article, section form, section .sticky, h1, h2, h3, p, li, img, button, a, figure, blockquote, input, textarea, label, .editorial-label, .rise")
     .forEach((node) => {
       if (inSiteChrome(node)) return;
       const target = node.matches("section header") ? node : (node.closest(".rise") ?? node);
       if (seen.has(target)) return;
+      const style = getComputedStyle(target);
+      if (style.visibility === "hidden" || style.display === "none") return;
+      if (target.getAttribute("aria-hidden") === "true") return;
       seen.add(target);
       const box = clipRect(target, false);
-      if (box) boxes.push(box);
+      if (!box) return;
+      const viewport = document.documentElement.clientWidth;
+      const stickyShell = node.classList.contains("sticky") || target.classList.contains("sticky");
+      if (stickyShell && box.right - box.left >= viewport - 2) return;
+      boxes.push(box);
     });
   return boxes;
 }
@@ -148,6 +155,32 @@ function hitsObstacle(x: number, y: number, obstacles: Obstacle[], pad: number) 
   );
 }
 
+function gutterX(side: "left" | "right", width: number, contactLeft: number) {
+  if (width < 1024) return side === "left" ? 6 : width - 6;
+  if (side === "left") return 10;
+  const outer = width - 10;
+  // The contact rail is fixed on the right. Stay in the outer strip when it clears the buttons.
+  if (outer >= contactLeft + 44) return outer;
+  return Math.max(10, Math.min(outer, contactLeft - 18));
+}
+
+function railFits(x: number, span: Span, obstacles: Obstacle[], pad: number) {
+  const top = Math.min(span.top, span.contentTop);
+  const bottom = Math.max(span.bottom, span.contentBottom);
+  for (let y = top; y <= bottom; y += 14) {
+    if (hitsObstacle(x, y, obstacles, pad)) return false;
+  }
+  return !hitsObstacle(x, bottom, obstacles, pad);
+}
+
+function railPadFor(width: number) {
+  return width < 1024 ? 3 : 4;
+}
+
+function curvePadFor(width: number) {
+  return width < 1024 ? 4 : 6;
+}
+
 function railX(
   span: Span | undefined,
   side: "left" | "right",
@@ -157,17 +190,24 @@ function railX(
 ) {
   if (!span) return null;
   const mobile = width < 1024;
-  const pad = mobile ? 16 : 28;
-  const inset = mobile ? 10 : 24;
-  const x =
+  const pad = railPadFor(width);
+  const gutter = gutterX(side, width, contactLeft);
+  if (railFits(gutter, span, obstacles, pad)) return gutter;
+  const inset = mobile ? 6 : 18;
+  const near =
     side === "left"
-      ? Math.max(mobile ? 8 : 14, span.contentLeft - pad)
-      : Math.min(width - (mobile ? 8 : 16), contactLeft - 24, span.contentRight + pad);
-  const clear = side === "left" ? x <= span.contentLeft - inset : x >= span.contentRight + inset;
-  if (!clear) return null;
-  const midY = (span.contentTop + span.contentBottom) / 2;
-  if (hitsObstacle(x, midY, obstacles, width < 1024 ? 10 : 24)) return null;
-  return x;
+      ? Math.max(gutter, Math.min(span.contentLeft - inset, width * 0.22))
+      : Math.min(width - (mobile ? 8 : 12), Math.max(span.contentRight + inset, gutter));
+  const outside = side === "left" ? near <= span.contentLeft - pad : near >= span.contentRight + pad;
+  if (outside && Math.abs(near - gutter) > 1 && railFits(near, span, obstacles, pad)) return near;
+  return null;
+}
+
+function contentBoxes(current: Span, next: Span): Obstacle[] {
+  return [
+    { left: current.contentLeft, right: current.contentRight, top: current.contentTop, bottom: current.contentBottom },
+    { left: next.contentLeft, right: next.contentRight, top: next.contentTop, bottom: next.contentBottom },
+  ];
 }
 
 function curveClear(
@@ -190,16 +230,21 @@ function curveClear(
   return true;
 }
 
-function buildPath(width: number, spans: Span[], start: number, end: number, obstacles: Obstacle[], contactLeft: number) {
+function pathHits(d: string, obstacles: Obstacle[], pad: number) {
+  return samplePath(d).some((point) => hitsObstacle(point.x, point.y, obstacles, pad));
+}
+
+function buildPath(width: number, spans: Span[], start: number, end: number, obstacles: Obstacle[], contactLeft: number, allowTurns = true) {
   if (spans.length === 0) return "";
   const single = width < 1024;
-  const pad = single ? 10 : 24;
-  let side: "left" | "right" = single ? "left" : "right";
+  const pad = single ? 8 : 10;
+  const curvePad = curvePadFor(width);
+  let side: "left" | "right" = "left";
   const first = spans[0];
-  let x = railX(first, side, width, contactLeft, obstacles) ?? railX(first, "left", width, contactLeft, obstacles) ?? (width < 1024 ? 8 : 28);
-  if (railX(first, side, width, contactLeft, obstacles) == null) side = "left";
-  const marginX = (nextSide: "left" | "right") =>
-    nextSide === "left" ? (width < 1024 ? 8 : 16) : Math.min(width - 16, contactLeft - 22);
+  const leftStart = railX(first, "left", width, contactLeft, obstacles);
+  const rightStart = railX(first, "right", width, contactLeft, obstacles);
+  let x = leftStart ?? rightStart ?? gutterX("left", width, contactLeft);
+  if (leftStart == null && rightStart != null) side = "right";
   let y = start;
   let d = `M ${x.toFixed(1)} ${y.toFixed(1)}`;
 
@@ -211,35 +256,72 @@ function buildPath(width: number, spans: Span[], start: number, end: number, obs
 
     let nextSide = side;
     let nextX = x;
-    if (next && !single && breath >= 168) {
+    const railPad = railPadFor(width);
+    if (!railFits(x, span, obstacles, railPad)) {
+      const left = railX(span, "left", width, contactLeft, obstacles);
+      const right = railX(span, "right", width, contactLeft, obstacles);
+      const rescue = side === "left" ? (left ?? right) : (right ?? left);
+      if (rescue != null && Math.abs(rescue - x) > 2) {
+        const prev = spans[index - 1];
+        const gapTop = Math.max(y, prev ? prev.contentBottom + pad : start);
+        const gapBottom = span.contentTop - pad;
+        const canCurve =
+          gapBottom - gapTop >= (single ? 48 : 96) &&
+          curveClear(x, gapTop, rescue, gapBottom, obstacles, curvePad);
+        if (canCurve) {
+          if (gapTop > y + 1) {
+            d += ` L ${x.toFixed(1)} ${gapTop.toFixed(1)}`;
+          }
+          const c1y = gapTop + (gapBottom - gapTop) * 0.62;
+          const c2y = gapBottom - (gapBottom - gapTop) * 0.62;
+          d += ` C ${x.toFixed(1)} ${c1y.toFixed(1)}, ${rescue.toFixed(1)} ${c2y.toFixed(1)}, ${rescue.toFixed(1)} ${gapBottom.toFixed(1)}`;
+          x = rescue;
+          side = rescue === left ? "left" : "right";
+          y = gapBottom;
+        }
+      }
+    }
+    if (allowTurns && next && breath >= (single ? 48 : 64)) {
       const preferred: "left" | "right" = side === "left" ? "right" : "left";
-      const preferredX = railX(next, preferred, width, contactLeft, obstacles);
+      const preferredRail = railX(next, preferred, width, contactLeft, obstacles);
+      const preferredX = preferredRail;
       const sameX = railX(next, side, width, contactLeft, obstacles);
-      if (preferredX != null && curveClear(x, breathTop, preferredX, breathBottom, obstacles, pad)) {
+      const gapClear =
+        preferredX != null &&
+        curveClear(x, breathTop, preferredX, breathBottom, obstacles, curvePad) &&
+        curveClear(x, breathTop, preferredX, breathBottom, contentBoxes(span, next), curvePad);
+      if (preferredX != null && gapClear) {
         nextSide = preferred;
         nextX = preferredX;
       } else if (sameX != null) {
         nextX = sameX;
       } else {
-        nextX = marginX(side);
+        const other: "left" | "right" = side === "left" ? "right" : "left";
+        const otherX = railX(next, other, width, contactLeft, obstacles);
+        if (otherX != null) {
+          nextSide = other;
+          nextX = otherX;
+        }
       }
     } else if (next) {
       const sameX = railX(next, side, width, contactLeft, obstacles);
-      nextX = sameX ?? marginX(side);
-      if (sameX == null) nextSide = side;
-    }
-
-    const midY = (span.contentTop + span.contentBottom) / 2;
-    if (hitsObstacle(x, midY, obstacles, pad)) {
-      const left = marginX("left");
-      const right = marginX("right");
-      x = !hitsObstacle(left, midY, obstacles, 8) ? left : right;
-      side = x === left ? "left" : "right";
+      if (sameX != null) nextX = sameX;
+      else {
+        const other: "left" | "right" = side === "left" ? "right" : "left";
+        const otherX = railX(next, other, width, contactLeft, obstacles);
+        if (otherX != null) {
+          nextSide = other;
+          nextX = otherX;
+        }
+      }
     }
 
     const wantsTurn = next != null && (nextSide !== side || Math.abs(nextX - x) > 2);
     const switching =
-      wantsTurn && breath >= 96 && curveClear(x, breathTop, nextX, breathBottom, obstacles, pad);
+      wantsTurn &&
+      breath >= (single ? 40 : 52) &&
+      curveClear(x, breathTop, nextX, breathBottom, obstacles, curvePad) &&
+      curveClear(x, breathTop, nextX, breathBottom, contentBoxes(span, next), curvePad);
     if (wantsTurn && !switching) {
       nextSide = side;
       nextX = x;
@@ -389,6 +471,18 @@ function lengthAtY(samples: PathSample[], targetY: number) {
   return prev.len + (next.len - prev.len) * t;
 }
 
+function prefixPath(samples: PathSample[], drawn: number) {
+  if (samples.length === 0 || drawn <= 0) return "";
+  const end = pointAtLength(samples, drawn);
+  let d = `M ${samples[0].x.toFixed(1)} ${samples[0].y.toFixed(1)}`;
+  for (let index = 1; index < samples.length; index += 1) {
+    if (samples[index].len >= drawn) break;
+    d += ` L ${samples[index].x.toFixed(1)} ${samples[index].y.toFixed(1)}`;
+  }
+  d += ` L ${end.x.toFixed(1)} ${end.y.toFixed(1)}`;
+  return d;
+}
+
 function pointAtLength(samples: PathSample[], length: number) {
   if (samples.length === 0) return { x: 0, y: 0 };
   let low = 0;
@@ -409,6 +503,7 @@ function pointAtLength(samples: PathSample[], length: number) {
 export function ScrollCurve() {
   const reduce = useReducedMotion();
   const svgRef = useRef<SVGSVGElement>(null);
+  const sceneRef = useRef<SVGGElement>(null);
   const baseRef = useRef<SVGPathElement>(null);
   const drawnRef = useRef<SVGPathElement>(null);
   const tipRef = useRef<SVGGElement>(null);
@@ -416,9 +511,9 @@ export function ScrollCurve() {
   const nodesRef = useRef<GuideNode[]>([]);
   const pathLenRef = useRef(0);
   const samplesRef = useRef<PathSample[]>([]);
-  const [box, setBox] = useState({ width: 0, height: 0, d: "" });
+  const [box, setBox] = useState({ width: 0, height: 0, view: 0, d: "" });
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     let frame = 0;
     let alive = true;
     const pendingImages: HTMLImageElement[] = [];
@@ -458,13 +553,21 @@ export function ScrollCurve() {
       if (spans.length === 0) return;
 
       const start = width < 1024 ? 88 : 112;
-      const end = footer ? docTop(footer) - 18 : height - 48;
-      const d = buildPath(width, spans, start, end, obstacles, contactLeft);
+      const end = footer ? docTop(footer) + (footer as HTMLElement).offsetHeight - 36 : height - 48;
+      let d = buildPath(width, spans, start, end, obstacles, contactLeft);
+      if (d && pathHits(d, obstacles, 3)) {
+        const straight = buildPath(width, spans, start, end, obstacles, contactLeft, false);
+        if (straight && !pathHits(straight, obstacles, 3)) d = straight;
+      }
       if (!d) return;
+      const view = window.innerHeight;
+      try {
+        sessionStorage.setItem("energon-guide-path", JSON.stringify({ d, width, height, view }));
+      } catch {}
       setBox((current) => (
-        current.width === width && current.height === height && current.d === d
+        current.width === width && current.height === height && current.view === view && current.d === d
           ? current
-          : { width, height, d }
+          : { width, height, view, d }
       ));
     };
 
@@ -481,6 +584,7 @@ export function ScrollCurve() {
       settle = window.setTimeout(schedule, 80);
     };
 
+    layout();
     schedule();
     const late = window.setTimeout(schedule, 700);
     const later = window.setTimeout(schedule, 1800);
@@ -507,7 +611,7 @@ export function ScrollCurve() {
     };
   }, []);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     const path = drawnRef.current;
     const base = baseRef.current;
     const group = nodeGroupRef.current;
@@ -515,10 +619,19 @@ export function ScrollCurve() {
 
     const samples = samplePath(box.d);
     samplesRef.current = samples;
-    const length = samples[samples.length - 1]?.len ?? 0;
+    const length = samples[samples.length - 1]?.len || path.getTotalLength();
     pathLenRef.current = length;
     base.style.strokeDasharray = "";
-    path.style.strokeDasharray = `${length} ${length}`;
+    path.style.transition = "none";
+    path.style.strokeDasharray = "";
+    path.style.strokeDashoffset = "";
+    path.removeAttribute("stroke-dasharray");
+    path.removeAttribute("stroke-dashoffset");
+
+    const showFull = () => {
+      path.setAttribute("d", box.d);
+      if (tipRef.current) tipRef.current.style.opacity = "0";
+    };
 
     const nodes: GuideNode[] = [];
     for (const id of SECTION_IDS) {
@@ -526,7 +639,7 @@ export function ScrollCurve() {
       if (!section) continue;
       const enterY = docTop(section) + 36;
       const at = lengthAtY(samples, enterY);
-      const point = pointAtLength(samples, at);
+      const point = pointAtLength(samples, Math.min(length, at));
       nodes.push({ id, x: point.x, y: point.y, enterY });
     }
     const footer = document.querySelector("footer");
@@ -536,7 +649,7 @@ export function ScrollCurve() {
     }
     nodesRef.current = nodes;
 
-    const radius = box.width < 1024 ? 3 : 5.5;
+    const radius = box.width < 1024 ? 3 : 4.5;
     group.replaceChildren(
       ...nodes.map((node) => {
         const circle = document.createElementNS("http://www.w3.org/2000/svg", "circle");
@@ -549,30 +662,40 @@ export function ScrollCurve() {
       })
     );
 
-    const startY = samples[0]?.y ?? 0;
-    const endY = samples[samples.length - 1]?.y ?? 0;
-
     const paint = (scroll: number, max: number) => {
-      const progress = Math.min(1, Math.max(0, scroll / Math.max(1, max)));
-      const followY = scroll + window.innerHeight * 0.62;
-      const mappedY = startY + (endY - startY) * progress;
-      const targetY = progress >= 0.995 ? endY : Math.min(endY, Math.max(startY, Math.min(mappedY, followY)));
-      const drawn = reduce ? length : Math.max(lengthAtY(samplesRef.current, targetY), progress > 0 ? 0 : Math.min(36, length));
-      path.style.strokeDashoffset = String(length - drawn);
+      try {
+        const progress = Math.min(1, Math.max(0, scroll / Math.max(1, max)));
+        const liveLength = pathLenRef.current || length;
+        const liveSamples = samplesRef.current;
+        if (!liveLength || liveSamples.length === 0) {
+          showFull();
+          return;
+        }
+        const startY = liveSamples[0].y;
+        const endY = liveSamples[liveSamples.length - 1].y;
+        const targetY = progress >= 0.999 ? endY : startY + (endY - startY) * progress;
+        const drawn = reduce ? liveLength : Math.min(liveLength, Math.max(0, lengthAtY(liveSamples, targetY)));
+        const scene = sceneRef.current;
+        if (scene) scene.setAttribute("transform", `translate(0 ${-scroll})`);
+        path.setAttribute("d", reduce || progress >= 0.999 ? box.d : prefixPath(samplesRef.current, drawn));
 
-      const tip = tipRef.current;
-      if (tip) {
-        const point = pointAtLength(samplesRef.current, drawn);
-        tip.setAttribute("transform", `translate(${point.x} ${point.y})`);
-        tip.style.opacity = reduce || progress >= 0.995 ? "0" : "1";
+        const tip = tipRef.current;
+        if (tip) {
+          const point = pointAtLength(samplesRef.current, drawn);
+          tip.style.transition = "none";
+          tip.setAttribute("transform", `translate(${point.x} ${point.y})`);
+          tip.style.opacity = reduce || progress >= 0.995 ? "0" : "1";
+        }
+      } catch {
+        showFull();
+        return;
       }
 
-      const line = window.innerHeight * 0.85;
       group.querySelectorAll<SVGCircleElement>(".guide-node").forEach((circle) => {
         const node = nodesRef.current.find((item) => item.id === circle.dataset.node);
         if (!node) return;
         const section = node.id === "footer" ? document.querySelector("footer") : document.getElementById(node.id);
-        const lit = reduce || (section ? section.getBoundingClientRect().top <= line : false);
+        const lit = reduce || (section ? section.getBoundingClientRect().top <= window.innerHeight * 0.85 : false);
         const wasLit = circle.classList.contains("is-lit");
         circle.classList.toggle("is-lit", lit);
         if (lit && !wasLit && !reduce) {
@@ -584,8 +707,10 @@ export function ScrollCurve() {
       });
     };
 
-    const unsubscribe = subscribeScroll((frame) => {
-      paint(frame.scroll, frame.max);
+    paint(window.scrollY, Math.max(1, document.documentElement.scrollHeight - window.innerHeight));
+    document.getElementById("energon-guide-boot")?.remove();
+    const unsubscribe = subscribeScroll(() => {
+      paint(window.scrollY, Math.max(1, document.documentElement.scrollHeight - window.innerHeight));
     });
     return unsubscribe;
   }, [box.d, box.width, reduce]);
@@ -595,50 +720,53 @@ export function ScrollCurve() {
   return (
     <svg
       ref={svgRef}
-      className="pointer-events-none absolute left-0 top-0 z-0 overflow-visible"
+      data-guide=""
+      className="pointer-events-none fixed left-0 top-0 z-[20] overflow-visible"
       width={box.width}
-      height={box.height}
-      viewBox={`0 0 ${box.width} ${box.height}`}
+      height={box.view || box.height}
+      viewBox={`0 0 ${box.width} ${box.view || box.height}`}
       aria-hidden
     >
-      <defs>
-        <linearGradient id="energon-guide" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2={box.height}>
-          <stop offset="0%" stopColor="#22D3EE" />
-          <stop offset="52%" stopColor="#2563EB" />
-          <stop offset="100%" stopColor="#7C3AED" />
-        </linearGradient>
-        <linearGradient id="guide-node-fill" x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0%" stopColor="#22D3EE" />
-          <stop offset="55%" stopColor="#2563EB" />
-          <stop offset="100%" stopColor="#7C3AED" />
-        </linearGradient>
-        <radialGradient id="energon-guide-glow">
-          <stop offset="0%" stopColor="#22D3EE" stopOpacity="0.55" />
-          <stop offset="100%" stopColor="#22D3EE" stopOpacity="0" />
-        </radialGradient>
-      </defs>
-      <path
-        ref={baseRef}
-        d={box.d}
-        fill="none"
-        stroke="#7aa0c4"
-        strokeWidth={box.width < 1024 ? 1.5 : 1.75}
-        strokeLinecap="round"
-        opacity={0.16}
-      />
-      <path
-        ref={drawnRef}
-        d={box.d}
-        fill="none"
-        stroke="url(#energon-guide)"
-        strokeWidth={box.width < 1024 ? 1.5 : 1.75}
-        strokeLinecap="round"
-      />
-      <g ref={nodeGroupRef} />
-      <g ref={tipRef} style={{ opacity: 0 }}>
-        <circle r={box.width < 1024 ? 6 : 12} fill="url(#energon-guide-glow)" />
-        <circle r={box.width < 1024 ? 2.6 : 4} fill="#22D3EE" />
-        <circle r={box.width < 1024 ? 1.2 : 1.7} fill="#ffffff" />
+      <g ref={sceneRef}>
+        <defs>
+          <linearGradient id="energon-guide" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2={box.height}>
+            <stop offset="0%" stopColor="#22D3EE" />
+            <stop offset="52%" stopColor="#2563EB" />
+            <stop offset="100%" stopColor="#7C3AED" />
+          </linearGradient>
+          <linearGradient id="guide-node-fill" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stopColor="#22D3EE" />
+            <stop offset="55%" stopColor="#2563EB" />
+            <stop offset="100%" stopColor="#7C3AED" />
+          </linearGradient>
+          <radialGradient id="energon-guide-glow">
+            <stop offset="0%" stopColor="#22D3EE" stopOpacity="0.55" />
+            <stop offset="100%" stopColor="#22D3EE" stopOpacity="0" />
+          </radialGradient>
+        </defs>
+        <path
+          ref={baseRef}
+          d={box.d}
+          fill="none"
+          stroke="#d7e6f7"
+          strokeWidth={box.width < 1024 ? 1.75 : 2}
+          strokeLinecap="round"
+          opacity={0.72}
+        />
+        <path
+          ref={drawnRef}
+          d={box.d}
+          fill="none"
+          stroke="url(#energon-guide)"
+          strokeWidth={box.width < 1024 ? 1.5 : 1.75}
+          strokeLinecap="round"
+        />
+        <g ref={nodeGroupRef} />
+        <g ref={tipRef} style={{ opacity: 0 }}>
+          <circle r={box.width < 1024 ? 5.5 : 7} fill="url(#energon-guide-glow)" />
+          <circle r={box.width < 1024 ? 2.4 : 3.2} fill="#22D3EE" />
+          <circle r={box.width < 1024 ? 1.1 : 1.5} fill="#ffffff" />
+        </g>
       </g>
     </svg>
   );

@@ -1,50 +1,11 @@
 "use client";
 
-import { motion, AnimatePresence } from "framer-motion";
-import {
-  ChevronLeft,
-  ChevronRight,
-  X,
-  ExternalLink,
-} from "lucide-react";
 import Image from "next/image";
-import Link from "next/link";
-import { useState, useEffect } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type MouseEvent, type PointerEvent as ReactPointerEvent } from "react";
 import { useLanguage } from "@/app/contexts/LanguageContext";
 import { SectionTransition } from "@/app/components/animations/SectionTransition";
 import { SectionHeader, SectionShell } from "@/app/components/layout/SectionShell";
-import { DeviceMockup } from "@/app/components/DeviceMockup";
-import { PORTFOLIO_SHOTS, type ServiceShot } from "@/lib/energon-shots";
-
-function shortCategory(category: string, language: "pt" | "en") {
-  const value = category.toLowerCase();
-  if (value.includes("barber") || value.includes("barbe")) return language === "pt" ? "Barbearias" : "Barbers";
-  if (value.includes("consulta") || value.includes("clinic") || value.includes("médic") || value.includes("medic")) {
-    return language === "pt" ? "Clínicas" : "Clinics";
-  }
-  if (value.includes("avali") || value.includes("review")) return language === "pt" ? "Avaliações" : "Reviews";
-  if (value.includes("aprenda") || value.includes("educa") || value.includes("treino")) {
-    return language === "pt" ? "Educação" : "Education";
-  }
-  if (value.includes("apresent") || value.includes("portf") || value.includes("web") || value.includes("gasto") || value.includes("financ")) {
-    return "Web";
-  }
-  if (value.includes("acompanh") || value.includes("usuario") || value.includes("usuário")) return "Apps";
-  const words = category.replace(/[^\p{L}\p{N}\s]/gu, " ").trim().split(/\s+/).filter(Boolean);
-  const label = words[0] || category;
-  return label.length > 14 ? label.slice(0, 12) : label;
-}
-
-function shotForTitle(title: string): ServiceShot | undefined {
-  const value = title.toLowerCase();
-  if (value.includes("barber")) return PORTFOLIO_SHOTS[0];
-  if (value.includes("consulta") || value.includes("clinic")) return PORTFOLIO_SHOTS[1];
-  if (value.includes("review")) return PORTFOLIO_SHOTS[2];
-  if (value.includes("aprenda") || value.includes("page") || value.includes("enerpage")) return PORTFOLIO_SHOTS[3];
-  if (value.includes("gringo")) return PORTFOLIO_SHOTS[4];
-  if (value.includes("portf")) return PORTFOLIO_SHOTS[5];
-  return undefined;
-}
+import { SEGMENT_HREF, SERVICE_HREF } from "@/lib/environments";
 
 interface Project {
   id: string;
@@ -58,226 +19,371 @@ interface Project {
   images?: { id: string; url: string; caption?: string }[];
 }
 
-function projectDescriptionPreview(description: string, maxLength = 140): string {
-  const plain = description
-    .replace(/#{1,6}\s+/g, "")
-    .replace(/\*\*([^*]+)\*\*/g, "$1")
-    .replace(/\*([^*]+)\*/g, "$1")
-    .replace(/\[([^\]]+)\]\([^)]+\)/g, "$1")
-    .replace(/\s+/g, " ")
-    .trim();
+interface MarqueeItem {
+  key: string;
+  title: string;
+  category: string;
+  image: string;
+  href: string | null;
+  house: boolean;
+  fit: "cover" | "contain";
+  tone?: string;
+  project: Project | null;
+}
 
-  if (plain.length <= maxLength) return plain;
-  return `${plain.slice(0, maxLength).trimEnd()}…`;
+function wrapOffset(value: number, loop: number) {
+  if (loop <= 0) return value;
+  let next = value;
+  while (next <= -loop) next += loop;
+  while (next > 0) next -= loop;
+  return next;
 }
 
 export function PortfolioSection({ initialProjects = [] }: { initialProjects: Project[] }) {
   const { t, language } = useLanguage();
-  const [selectedProject, setSelectedProject] = useState<Project | null>(null);
-  const [currentImageIndex, setCurrentImageIndex] = useState(0);
+  const [enhanced, setEnhanced] = useState(false);
+  const [reduceMotion, setReduceMotion] = useState(false);
+  const [entered, setEntered] = useState(false);
+  const [settled, setSettled] = useState(false);
+  const viewportRef = useRef<HTMLDivElement>(null);
+  const trackRef = useRef<HTMLDivElement>(null);
+  const setRef = useRef<HTMLDivElement>(null);
+  const offsetRef = useRef(0);
+  const loopRef = useRef(0);
+  const pausedRef = useRef(false);
+  const dragRef = useRef({ active: false, moved: false, startX: 0, startOffset: 0, pointerId: -1 });
+  const suppressClickRef = useRef(false);
 
-  const getTagsArray = (tags: string | string[]): string[] => {
-    if (!tags) return [];
-    if (Array.isArray(tags)) return tags;
-    return tags.split(",").map((tag) => tag.trim()).filter((tag) => tag.length > 0);
-  };
+  const items: MarqueeItem[] = [
+    {
+      key: "barber",
+      title: t("house.barber.title"),
+      category: language === "pt" ? "Barbearias" : "Barbers",
+      image: "/images/energon/portfolio/servico-barbernegon.webp",
+      href: SERVICE_HREF.barber,
+      house: true,
+      fit: "cover",
+      project: null,
+    },
+    {
+      key: "barber-booking",
+      title: language === "pt" ? "Agendamento BARBERNEGON" : "BARBERNEGON booking",
+      category: language === "pt" ? "Barbearias" : "Barbers",
+      image: "/images/energon/portfolio/servico-barbernegon-agendamento.webp",
+      href: SERVICE_HREF.barber,
+      house: true,
+      fit: "cover",
+      project: null,
+    },
+    {
+      key: "clinic",
+      title: t("house.clinic.title"),
+      category: language === "pt" ? "Clínicas" : "Clinics",
+      image: "/images/energon/portfolio/servico-gestor-de-consultas.webp",
+      href: SERVICE_HREF.clinic,
+      house: true,
+      fit: "cover",
+      project: null,
+    },
+    {
+      key: "pages",
+      title: t("house.pages.title"),
+      category: language === "pt" ? "Páginas" : "Pages",
+      image: "/images/energon/portfolio/servico-enerpages.webp",
+      href: SERVICE_HREF.pages,
+      house: true,
+      fit: "cover",
+      project: null,
+    },
+    {
+      key: "learn",
+      title: t("house.learn.title"),
+      category: language === "pt" ? "Educação" : "Education",
+      image: "/images/energon/portfolio/servico-aprenda-aqui.webp",
+      href: SERVICE_HREF.learn,
+      house: true,
+      fit: "cover",
+      project: null,
+    },
+    {
+      key: "custom",
+      title: t("house.custom.title"),
+      category: language === "pt" ? "Sistemas" : "Systems",
+      image: "/images/energon/portfolio/servico-sistemas-sob-medida.webp",
+      href: SERVICE_HREF.custom,
+      house: true,
+      fit: "cover",
+      project: null,
+    },
+    {
+      key: "segment-clinic",
+      title: t("segments.clinic.title"),
+      category: language === "pt" ? "Clínicas" : "Clinics",
+      image: "/images/energon/portfolio/segmento-clinicas-saude.webp",
+      href: SEGMENT_HREF.clinic,
+      house: false,
+      fit: "contain",
+      tone: "#f4fbf8",
+      project: null,
+    },
+    {
+      key: "segment-law",
+      title: t("segments.law.title"),
+      category: language === "pt" ? "Advogados" : "Lawyers",
+      image: "/images/energon/portfolio/segmento-advogados.webp",
+      href: SEGMENT_HREF.law,
+      house: false,
+      fit: "contain",
+      tone: "#0b1220",
+      project: null,
+    },
+    {
+      key: "segment-shop",
+      title: t("segments.shop.title"),
+      category: language === "pt" ? "Lojas" : "Shops",
+      image: "/images/energon/portfolio/segmento-lojas-comercio.webp",
+      href: SEGMENT_HREF.shop,
+      house: false,
+      fit: "contain",
+      tone: "#ffffff",
+      project: null,
+    },
+    {
+      key: "segment-provider",
+      title: t("segments.provider.title"),
+      category: language === "pt" ? "Serviços" : "Services",
+      image: "/images/energon/portfolio/segmento-prestadores-servico.webp",
+      href: SEGMENT_HREF.provider,
+      house: false,
+      fit: "contain",
+      tone: "#ffffff",
+      project: null,
+    },
+  ];
+
+  useLayoutEffect(() => {
+    if (document.documentElement.dataset.homeRestored !== "1") return;
+    setEnhanced(true);
+    setEntered(true);
+    setSettled(true);
+  }, []);
 
   useEffect(() => {
-    const handleEsc = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setSelectedProject(null);
+    const media = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const sync = () => setReduceMotion(media.matches);
+    sync();
+    setEnhanced(true);
+    media.addEventListener("change", sync);
+    return () => media.removeEventListener("change", sync);
+  }, []);
+
+  useEffect(() => {
+    const node = viewportRef.current;
+    if (!node) return;
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((entry) => entry.isIntersecting)) setEntered(true);
+      },
+      { threshold: 0.28 }
+    );
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, [items.length]);
+
+  useEffect(() => {
+    if (!entered) return;
+    const wait = reduceMotion ? 0 : 700 + Math.max(0, items.length - 1) * 90;
+    const timer = window.setTimeout(() => setSettled(true), wait);
+    return () => window.clearTimeout(timer);
+  }, [entered, items.length, reduceMotion]);
+
+  useEffect(() => {
+    const track = trackRef.current;
+    const group = setRef.current;
+    if (!track || !group || !enhanced || reduceMotion || !settled) return;
+
+    const measure = () => {
+      const styles = getComputedStyle(track);
+      const gap = Number.parseFloat(styles.columnGap || styles.gap || "0") || 0;
+      loopRef.current = group.offsetWidth + gap;
+      offsetRef.current = wrapOffset(offsetRef.current, loopRef.current);
     };
-    if (selectedProject) {
-      document.body.style.overflow = "hidden";
-      window.addEventListener("keydown", handleEsc);
-    } else {
-      document.body.style.overflow = "unset";
-    }
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(group);
+
+    let frame = 0;
+    let last = performance.now();
+    const tick = (now: number) => {
+      const dt = Math.min(0.048, (now - last) / 1000);
+      last = now;
+      const mobile = window.innerWidth < 768;
+      const speed = mobile ? 28 : 42;
+      if (!pausedRef.current && !dragRef.current.active) {
+        offsetRef.current = wrapOffset(offsetRef.current - speed * dt, loopRef.current);
+      }
+      track.style.transform = `translate3d(${offsetRef.current}px, 0, 0)`;
+      frame = requestAnimationFrame(tick);
+    };
+    frame = requestAnimationFrame(tick);
     return () => {
-      document.body.style.overflow = "unset";
-      window.removeEventListener("keydown", handleEsc);
+      cancelAnimationFrame(frame);
+      observer.disconnect();
     };
-  }, [selectedProject]);
+  }, [enhanced, reduceMotion, settled, items.length]);
 
-  const nextImage = () => {
-    const images = selectedProject?.images;
-    if (!images?.length) return;
-    setCurrentImageIndex((prev) => (prev + 1) % images.length);
+  const pause = () => {
+    pausedRef.current = true;
+  };
+  const resume = () => {
+    if (!dragRef.current.active) pausedRef.current = false;
   };
 
-  const prevImage = () => {
-    const images = selectedProject?.images;
-    if (!images?.length) return;
-    setCurrentImageIndex((prev) => (prev - 1 + images.length) % images.length);
+  const onPointerDown = (event: ReactPointerEvent<HTMLDivElement>) => {
+    if (!enhanced || reduceMotion || event.button !== 0) return;
+    dragRef.current = {
+      active: true,
+      moved: false,
+      startX: event.clientX,
+      startOffset: offsetRef.current,
+      pointerId: event.pointerId,
+    };
+    pausedRef.current = true;
   };
+
+  const onPointerMove = (event: ReactPointerEvent<HTMLDivElement>) => {
+    const drag = dragRef.current;
+    if (!drag.active || drag.pointerId !== event.pointerId) return;
+    const dx = event.clientX - drag.startX;
+    if (Math.abs(dx) > 7 && !drag.moved) {
+      drag.moved = true;
+      event.currentTarget.setPointerCapture(event.pointerId);
+    }
+    if (!drag.moved) return;
+    offsetRef.current = wrapOffset(drag.startOffset + dx, loopRef.current);
+    if (trackRef.current) trackRef.current.style.transform = `translate3d(${offsetRef.current}px, 0, 0)`;
+  };
+
+  const endDrag = (event: ReactPointerEvent<HTMLDivElement>) => {
+    const drag = dragRef.current;
+    if (!drag.active || drag.pointerId !== event.pointerId) return;
+    suppressClickRef.current = drag.moved;
+    drag.active = false;
+    drag.pointerId = -1;
+    const hovered = event.pointerType === "mouse" && viewportRef.current?.matches(":hover");
+    pausedRef.current = Boolean(hovered);
+    if (drag.moved) {
+      window.setTimeout(() => {
+        suppressClickRef.current = false;
+      }, 0);
+    }
+  };
+
+  const looping = enhanced && !reduceMotion && items.length > 0;
+
+  const renderCard = (item: MarqueeItem, index: number, clone: boolean) => {
+    const body = (
+      <>
+        <span className="portfolio-card-media" style={item.tone ? { background: item.tone } : undefined}>
+          <Image
+            src={item.image}
+            alt=""
+            fill
+            draggable={false}
+            className={item.fit === "contain" ? "object-contain object-center" : "object-cover object-center"}
+            sizes="(min-width: 1024px) 33rem, (min-width: 768px) 46vw, 82vw"
+          />
+        </span>
+        <span className="portfolio-card-copy">
+          <span className="portfolio-card-category">{item.category}</span>
+          <span className="portfolio-card-title">{item.title}</span>
+          {item.house ? <span className="portfolio-card-signature">{t("house.signature")}</span> : null}
+        </span>
+      </>
+    );
+    const className = "portfolio-card";
+    const style = { "--i": index } as CSSProperties;
+    const shared = {
+      className,
+      style,
+      "aria-hidden": clone || undefined,
+      tabIndex: clone ? -1 : undefined,
+      onClick: (event: MouseEvent<HTMLAnchorElement | HTMLButtonElement>) => {
+        if (suppressClickRef.current) event.preventDefault();
+      },
+    };
+
+    if (item.href) {
+      const external = item.href.startsWith("http");
+      return (
+        <a
+          key={`${clone ? "clone" : "card"}-${item.key}`}
+          href={item.href}
+          {...(external ? { target: "_blank", rel: "noopener noreferrer" } : {})}
+          {...shared}
+        >
+          {body}
+        </a>
+      );
+    }
+
+    return (
+      <button key={`${clone ? "clone" : "card"}-${item.key}`} type="button" {...shared}>
+        {body}
+      </button>
+    );
+  };
+
+  const renderSet = (clone: boolean) => (
+    <div ref={clone ? undefined : setRef} className="portfolio-set" aria-hidden={clone || undefined}>
+      {items.map((item, index) => renderCard(item, index, clone))}
+    </div>
+  );
 
   return (
     <SectionTransition variant="none">
-      <SectionShell id="portfolio" tone="muted" labelledBy="portfolio-heading" className="overflow-x-visible">
+      <SectionShell id="portfolio" tone="muted" labelledBy="portfolio-heading" className="pb-28 md:pb-16">
         <SectionHeader
           align="split"
           label={t("nav.portfolio")}
           title={
             <span id="portfolio-heading">
-              {t("portfolio.title.prefix")} {t("portfolio.title.highlight")}
+              <span className="title-split">
+                <span>{t("portfolio.title.prefix")}</span>
+                <span>{t("portfolio.title.highlight")}</span>
+              </span>
             </span>
           }
-          subtitle={initialProjects.length === 0 ? t("portfolio.empty") : t("portfolio.subtitle")}
+          subtitle={t("portfolio.subtitle")}
           className="max-w-none"
         />
 
         <div
-          className="relative -mx-5 overflow-hidden sm:-mx-8"
-          aria-label={t("portfolio.title.prefix")}
-          onPointerDown={(event) => event.currentTarget.classList.add("is-held")}
-          onPointerUp={(event) => event.currentTarget.classList.remove("is-held")}
-          onPointerCancel={(event) => event.currentTarget.classList.remove("is-held")}
-          onPointerLeave={(event) => event.currentTarget.classList.remove("is-held")}
+          ref={viewportRef}
+          className={`portfolio-viewport${entered ? " is-in" : ""}${settled ? " is-settled" : ""}${looping ? " is-live" : " is-manual"}`}
+          aria-label={`${t("portfolio.title.prefix")} ${t("portfolio.title.highlight")}`}
+          onPointerEnter={(event) => {
+            if (event.pointerType === "mouse") pause();
+          }}
+          onPointerLeave={(event) => {
+            if (event.pointerType === "mouse") resume();
+          }}
+          onPointerDown={onPointerDown}
+          onPointerMove={onPointerMove}
+          onPointerUp={endDrag}
+          onPointerCancel={endDrag}
+          onFocusCapture={pause}
+          onBlurCapture={(event) => {
+            if (!event.currentTarget.contains(event.relatedTarget as Node | null)) resume();
+          }}
         >
-          <div className="project-marquee px-5 sm:px-8">
-            {[0, 1].flatMap((copy) => {
-              const cards =
-                initialProjects.length > 0
-                  ? initialProjects.map((project) => (
-                      <button
-                        key={`${copy}-${project.id}`}
-                        type="button"
-                        className="flex w-[min(82vw,26.5rem)] shrink-0 flex-col overflow-hidden rounded-[24px] bg-white text-left shadow-[0_18px_40px_-28px_rgba(37,99,235,0.32)] transition-transform duration-[250ms] hover:-translate-y-1.5"
-                        onClick={() => {
-                          setSelectedProject(project);
-                          setCurrentImageIndex(0);
-                        }}
-                        aria-hidden={copy === 1}
-                        tabIndex={copy === 1 ? -1 : 0}
-                      >
-                        <span className="block p-4">
-                          <DeviceMockup
-                            desktop={shotForTitle(project.title)?.desktop || project.imageUrl || project.images?.[0]?.url || PORTFOLIO_SHOTS[0].desktop}
-                            mobile={shotForTitle(project.title)?.mobile}
-                            alt={project.title}
-                            illustration={false}
-                          />
-                        </span>
-                        <span className="flex min-h-[7.5rem] flex-1 items-center justify-between gap-3 px-5 py-4">
-                          <span className="min-w-0">
-                            <span className="block text-[13px] text-[#2563eb]">{shortCategory(project.category, language)}</span>
-                            <span className="mt-1 block break-words font-display text-[26px] leading-[1.2] text-[var(--ink)]">{project.title}</span>
-                          </span>
-                          <span className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-[#e3edfb] text-[var(--ink)]" aria-hidden>
-                            <ChevronRight className="h-5 w-5" strokeWidth={1.75} />
-                          </span>
-                        </span>
-                      </button>
-                    ))
-                  : PORTFOLIO_SHOTS.map((shot) => (
-                      <article
-                        key={`${copy}-${shot.key}`}
-                        className="w-[min(82vw,26.5rem)] shrink-0 rounded-[24px] bg-white p-4 pb-6 shadow-[0_18px_40px_-28px_rgba(37,99,235,0.28)]"
-                        aria-hidden={copy === 1}
-                      >
-                        <DeviceMockup desktop={shot.desktop} mobile={shot.mobile} alt={shot.title} />
-                        <p className="mt-5 break-words px-1 font-display text-[24px] leading-[1.2] text-[var(--ink)]">{shot.title}</p>
-                      </article>
-                    ));
-              return cards;
-            })}
+          <div ref={trackRef} className="portfolio-track">
+            {renderSet(false)}
+            {looping ? renderSet(true) : null}
           </div>
         </div>
       </SectionShell>
 
-      <AnimatePresence>
-        {selectedProject && (
-          <div className="fixed inset-0 z-[2000] flex items-stretch sm:items-center justify-center p-0 sm:p-6">
-            <motion.div
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-              onClick={() => setSelectedProject(null)}
-              className="absolute inset-0 bg-[#0b1220]/55"
-            />
-
-            <motion.div
-              initial={{ opacity: 0, y: 16 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: 16 }}
-              className="relative w-full h-full sm:h-auto sm:max-w-6xl sm:max-h-[90vh] bg-white rounded-none sm:rounded-[28px] overflow-hidden flex flex-col lg:flex-row"
-            >
-              <button
-                type="button"
-                onClick={() => setSelectedProject(null)}
-                className="absolute right-4 top-4 z-10 rounded-full bg-[var(--mint)] p-2 transition-colors hover:bg-white"
-                aria-label={t("portfolio.modal.close")}
-              >
-                <X className="w-5 h-5" strokeWidth={1.75} />
-              </button>
-
-              <div className="relative w-full lg:w-[58%] h-[38vh] sm:h-[300px] lg:h-auto lg:min-h-[500px] bg-canvas shrink-0">
-                <Image
-                  src={
-                    selectedProject.images?.[currentImageIndex]?.url ||
-                    selectedProject.imageUrl ||
-                    selectedProject.images?.[0]?.url ||
-                    "/uploads/1768964006383-imagem_2026-01-20_234704440.png"
-                  }
-                  alt={selectedProject.title}
-                  fill
-                  className="object-contain"
-                />
-                {selectedProject.images && selectedProject.images.length > 1 && (
-                  <>
-                    <button
-                      type="button"
-                      onClick={(e) => { e.stopPropagation(); prevImage(); }}
-                      className="absolute left-3 top-1/2 -translate-y-1/2 p-2 rounded-full bg-white"
-                      aria-label="Previous"
-                    >
-                      <ChevronLeft className="w-5 h-5" strokeWidth={1.75} />
-                    </button>
-                    <button
-                      type="button"
-                      onClick={(e) => { e.stopPropagation(); nextImage(); }}
-                      className="absolute right-3 top-1/2 -translate-y-1/2 p-2 rounded-full bg-white"
-                      aria-label="Next"
-                    >
-                      <ChevronRight className="w-5 h-5" strokeWidth={1.75} />
-                    </button>
-                  </>
-                )}
-              </div>
-
-              <div className="w-full lg:w-[42%] overflow-y-auto p-6 sm:p-10 flex-1 min-h-0">
-                <p className="mb-3 text-[14px] font-medium text-[#2563eb]">{t("portfolio.modal.showcase")}</p>
-                <h2 className="text-[32px] sm:text-[40px] font-semibold mb-4 leading-[1.14]">{selectedProject.title}</h2>
-                <p className="mb-8 whitespace-pre-line text-[17px] leading-[1.47] text-[var(--ink-soft)]">
-                  {projectDescriptionPreview(selectedProject.description, 2000)}
-                </p>
-
-                {selectedProject.link && (
-                  <a
-                    href={selectedProject.link}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="site-cta mb-8 inline-flex gap-2"
-                  >
-                    {t("portfolio.modal.liveDemo")}
-                    <ExternalLink className="w-4 h-4" strokeWidth={1.75} />
-                  </a>
-                )}
-
-                <p className="mb-3 text-[14px] text-[var(--ink-soft)]">{t("portfolio.modal.techStack")}</p>
-                <div className="flex flex-wrap gap-2 mb-8">
-                  {getTagsArray(selectedProject.tags).map((tag) => (
-                    <span key={tag} className="rounded-full bg-[var(--mint)] px-3 py-1.5 text-[14px] text-[var(--ink)]">
-                      {tag}
-                    </span>
-                  ))}
-                </div>
-
-                <p className="text-[14px] text-[var(--ink-soft)]">{t("portfolio.modal.footer")}</p>
-              </div>
-            </motion.div>
-          </div>
-        )}
-      </AnimatePresence>
     </SectionTransition>
   );
 }

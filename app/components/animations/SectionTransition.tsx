@@ -56,7 +56,7 @@ function SectionTransitionParallax({
 }: Required<Pick<SectionTransitionProps, "children" | "parallaxIntensity">> &
   Pick<SectionTransitionProps, "className" | "variant" | "delay">) {
   const sectionRef = useRef<HTMLDivElement>(null);
-  const motionProps = motionPropsForVariant(variant ?? "slideUp", delay);
+  const motionProps = restoredHome() ? null : motionPropsForVariant(variant ?? "slideUp", delay);
 
   const { scrollYProgress } = useScroll({
     target: sectionRef,
@@ -93,6 +93,10 @@ function SectionTransitionParallax({
   );
 }
 
+function restoredHome() {
+  return typeof document !== "undefined" && document.documentElement.dataset.homeRestored === "1";
+}
+
 function SectionTransitionPlain({
   children,
   className = "",
@@ -101,7 +105,7 @@ function SectionTransitionPlain({
 }: SectionTransitionProps) {
   const motionProps = motionPropsForVariant(variant, delay);
 
-  if (variant === "none" || !motionProps) {
+  if (variant === "none" || !motionProps || restoredHome()) {
     return <div className={className}>{children}</div>;
   }
 

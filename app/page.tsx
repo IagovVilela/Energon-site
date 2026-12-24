@@ -18,6 +18,7 @@ import { ContactRail } from "./components/ContactRail";
 import { SiteFooter } from "./components/SiteFooter";
 import { ScrollCurve } from "./components/ScrollCurve";
 import { CinematicPage } from "./components/animations/CinematicPage";
+import { HomeScrollMemory } from "./components/HomeScrollMemory";
 
 export const dynamic = "force-dynamic";
 
@@ -59,8 +60,10 @@ export default async function Home() {
   return (
     <main className="theme-agency light relative min-h-screen bg-[var(--page)] text-foreground selection:bg-[#a5f3fc]/50">
       <CinematicPage>
+        <HomeScrollMemory />
         <SiteNav previewImage={projects.find((project) => project.imageUrl)?.imageUrl} />
         <ContactRail />
+        <div className="guide-fallback" aria-hidden />
         <ScrollCurve />
         <HeroSection config={config} projects={projects} />
         <ProofOrbitSection />

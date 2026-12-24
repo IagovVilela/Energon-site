@@ -14,7 +14,8 @@ let direction = 0;
 let started = false;
 
 function readMax() {
-  return Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
+  const height = Math.max(document.documentElement.scrollHeight, document.body.scrollHeight);
+  return Math.max(1, height - window.innerHeight);
 }
 
 export function readScrollFrame(): ScrollFrame {
@@ -41,7 +42,10 @@ export function publishScroll(next: number, nextDirection = 0) {
 
 export function subscribeScroll(listener: Listener) {
   listeners.add(listener);
-  if (typeof window !== "undefined") listener(readScrollFrame());
+  if (typeof window !== "undefined") {
+    if (!started) scroll = window.scrollY;
+    listener(readScrollFrame());
+  }
   return () => {
     listeners.delete(listener);
   };
@@ -70,6 +74,7 @@ export function startScrollClock() {
   window.addEventListener("scroll", onNative, { passive: true });
   window.addEventListener("resize", remeasure);
   window.addEventListener("load", remeasure);
+  window.addEventListener("pageshow", remeasure);
   document.fonts?.ready.then(remeasure).catch(() => undefined);
   const observer = new ResizeObserver(remeasure);
   observer.observe(document.body);
@@ -81,6 +86,7 @@ export function startScrollClock() {
     window.removeEventListener("scroll", onNative);
     window.removeEventListener("resize", remeasure);
     window.removeEventListener("load", remeasure);
+    window.removeEventListener("pageshow", remeasure);
     observer.disconnect();
   };
 }

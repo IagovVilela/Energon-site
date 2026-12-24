@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { ArrowRight } from "lucide-react";
 import { useReducedMotion } from "framer-motion";
 import { useLanguage } from "@/app/contexts/LanguageContext";
 import { SectionShell } from "@/app/components/layout/SectionShell";
@@ -19,7 +20,7 @@ const ITEMS = [
 export function HouseServicesSection() {
   const { t } = useLanguage();
   const reduce = useReducedMotion();
-  const rowRefs = useRef<Array<HTMLAnchorElement | null>>([]);
+  const rowRefs = useRef<Array<HTMLButtonElement | null>>([]);
   const cardRef = useRef<HTMLDivElement>(null);
   const lockUntil = useRef(0);
   const lockScroll = useRef<number | null>(null);
@@ -41,14 +42,14 @@ export function HouseServicesSection() {
     return cardBottom + 132;
   };
 
-  const rowAnchor = (row: HTMLAnchorElement) => {
+  const rowAnchor = (row: HTMLButtonElement) => {
     const title = row.querySelector("span")?.getBoundingClientRect();
     if (window.innerWidth < 1024 && title) return (title.top + title.bottom) / 2;
     const box = row.getBoundingClientRect();
     return (box.top + box.bottom) / 2;
   };
 
-  const titleCovered = (row: HTMLAnchorElement) => {
+  const titleCovered = (row: HTMLButtonElement) => {
     if (window.innerWidth >= 1024) return false;
     const title = row.querySelector("span")?.getBoundingClientRect();
     const cardBottom = cardRef.current?.getBoundingClientRect().bottom ?? 0;
@@ -75,14 +76,7 @@ export function HouseServicesSection() {
 
     if (!Number.isFinite(best)) return;
 
-    setActive((current) => {
-      if (next === current) return current;
-      const currentRow = rowRefs.current[current];
-      if (!currentRow || titleCovered(currentRow)) return next;
-      const currentDistance = Math.abs(rowAnchor(currentRow) - line);
-      if (currentDistance < best + 72) return current;
-      return next;
-    });
+    setActive((current) => (current === next ? current : next));
   });
 
   const scrub = ready && !reduce;
@@ -100,53 +94,69 @@ export function HouseServicesSection() {
       </div>
 
       {scrub ? (
-        <div className="grid items-start gap-8 pb-[28vh] lg:grid-cols-[minmax(0,0.92fr)_minmax(0,1.08fr)] lg:gap-x-20 lg:pb-[18vh]">
-          <div ref={cardRef} className="sticky top-0 z-30 -mx-4 bg-[var(--page)] px-4 pb-3 pt-3 lg:top-28 lg:mx-0 lg:px-0 lg:pb-4 lg:pt-0">
-            <div className="relative mx-auto aspect-[4/3] h-[32vh] w-auto max-w-full overflow-hidden rounded-[22px] bg-[#eef3fa] lg:h-auto lg:w-full">
-              {ITEMS.map((item) => {
-                const selected = item.key === current.key;
-                return (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img
-                    key={item.key}
-                    src={HOUSE_SHOTS[item.key].desktop}
-                    alt={selected ? t(item.title) : ""}
-                    className="absolute inset-0 h-full w-full object-contain object-center"
-                    style={{
-                      opacity: selected ? 1 : 0,
-                      transform: selected ? "scale(1)" : "scale(1.04)",
-                      transition: "none",
-                    }}
-                  />
-                );
-              })}
+        <div className="relative pb-28 lg:grid lg:grid-cols-[minmax(0,0.92fr)_minmax(0,1.08fr)] lg:items-stretch lg:gap-x-12 lg:pb-40">
+          <div ref={cardRef} className="sticky top-[5.5rem] z-30 -mx-4 bg-[var(--page)] px-4 pb-3 pt-3 lg:top-32 lg:mx-0 lg:self-start lg:px-0 lg:pb-4 lg:pt-0">
+            <div className="relative mx-auto aspect-[4/3] h-[32vh] w-auto max-w-full overflow-hidden rounded-[22px] bg-[#eef3fa] lg:aspect-[16/10] lg:h-auto lg:max-h-[28rem] lg:w-full">
+              {ITEMS.map((item) => (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img
+                  key={item.key}
+                  src={HOUSE_SHOTS[item.key].desktop}
+                  alt={item.key === current.key ? t(item.title) : ""}
+                  className="absolute inset-0 h-full w-full object-contain object-center"
+                  style={{ opacity: item.key === current.key ? 1 : 0 }}
+                />
+              ))}
             </div>
             <p className="mt-4 text-[13px] text-[#2563eb]">{t("house.signature")}</p>
+            <p className="mt-2 font-display text-[28px] font-medium leading-none text-[var(--ink)]">{t(current.title)}</p>
             <p className="mt-2 max-w-md text-[16px] font-light leading-[1.5] text-[var(--copy)] sm:text-[17px]">{t(current.short)}</p>
           </div>
 
-          <div className="relative z-0 border-b border-[#c7d5e8]">
+          <div className="relative z-0 border-b border-[#c7d5e8] pb-28 lg:col-start-2 lg:pb-0">
             {ITEMS.map((item, index) => {
               const selected = index === active;
               return (
-                <a
+                <div
                   key={item.key}
-                  href={SERVICE_HREF[item.key]}
-                  ref={(node) => {
-                    rowRefs.current[index] = node;
-                  }}
-                  className="flex min-h-[38vh] w-full items-center border-t border-[#c7d5e8] py-6 text-left lg:min-h-[54vh]"
-                  aria-current={selected ? "true" : undefined}
-                  data-active={selected ? "true" : "false"}
+                  className="flex min-h-[28vh] w-full items-center justify-between gap-3 border-t border-[#c7d5e8] py-3 text-left lg:min-h-[12.5rem] lg:py-4"
                 >
-                  <span
-                    className={`block font-display text-[34px] font-medium uppercase leading-[0.9] tracking-[-0.03em] sm:text-[48px] lg:text-[64px] ${
-                      selected ? "text-[#0b1220]" : "text-[#6d829c]"
-                    }`}
+                  <button
+                    type="button"
+                    ref={(node) => {
+                      rowRefs.current[index] = node;
+                    }}
+                    className="min-w-0 flex-1 text-left"
+                    aria-current={selected ? "true" : undefined}
+                    data-active={selected ? "true" : "false"}
+                    onClick={() => {
+                      if (selected && window.matchMedia("(max-width: 1023px)").matches) {
+                        window.location.href = SERVICE_HREF[item.key];
+                        return;
+                      }
+                      lockUntil.current = performance.now() + 900;
+                      lockScroll.current = window.scrollY;
+                      setActive(index);
+                    }}
                   >
-                    {t(item.title)}
-                  </span>
-                </a>
+                    <span
+                      className={`block font-display text-[34px] font-medium uppercase leading-[0.9] tracking-[-0.03em] sm:text-[48px] lg:text-[64px] ${
+                        selected ? "text-[#0b1220]" : "text-[#9aabc0]"
+                      }`}
+                    >
+                      {t(item.title)}
+                    </span>
+                  </button>
+                  {selected ? (
+                    <a
+                      href={SERVICE_HREF[item.key]}
+                      className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-[#e7f0fb] text-[#2563eb]"
+                      aria-label={`${t("house.open")}: ${t(item.title)}`}
+                    >
+                      <ArrowRight className="h-5 w-5" strokeWidth={1.8} />
+                    </a>
+                  ) : null}
+                </div>
               );
             })}
           </div>

@@ -34,12 +34,12 @@ export function SectionShell({
       id={id}
       aria-labelledby={labelledBy}
       className={cn(
-        "relative z-10 section-padding overflow-visible",
+        "relative z-10 section-padding overflow-visible scroll-mt-28",
         toneClasses[tone],
         className
       )}
     >
-      <div className={cn("container relative z-10 max-w-[1200px]", containerClassName)}>
+      <div className={cn("container relative z-10 max-w-[1440px]", containerClassName)}>
         {children}
       </div>
     </section>

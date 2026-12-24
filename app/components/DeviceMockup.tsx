@@ -1,7 +1,6 @@
 "use client";
 
 import Image from "next/image";
-import { useLanguage } from "@/app/contexts/LanguageContext";
 
 interface DeviceMockupProps {
   desktop: string;
@@ -15,8 +14,9 @@ interface DeviceMockupProps {
 }
 
 export function DeviceMockup({ desktop, mobile, alt, priority = false, className = "", illustration = false, example = false, composed = false }: DeviceMockupProps) {
-  const { t } = useLanguage();
-  const label = illustration ? t("shot.illustration") : example ? t("shot.example") : null;
+  const label = null;
+  void illustration;
+  void example;
 
   if (composed) {
     return (
@@ -44,7 +44,7 @@ export function DeviceMockup({ desktop, mobile, alt, priority = false, className
             // eslint-disable-next-line @next/next/no-img-element
             <img src={desktop} alt={alt} className="absolute inset-0 h-full w-full object-cover object-top" />
           ) : (
-            <Image src={desktop} alt={alt} fill priority={priority} className="object-cover object-top" sizes="(min-width: 1024px) 42vw, 92vw" />
+            <Image src={desktop} alt={alt} fill priority={priority} className="object-contain object-top" sizes="(min-width: 1024px) 42vw, 92vw" />
           )}
         </div>
       </div>

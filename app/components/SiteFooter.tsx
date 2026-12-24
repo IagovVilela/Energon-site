@@ -8,7 +8,7 @@ import { Github, Linkedin, Instagram } from "lucide-react";
 import { useLanguage } from "@/app/contexts/LanguageContext";
 import { siteConfig } from "@/app/config/site";
 import { publicSocialUrl, whatsappHref } from "@/lib/contact-links";
-import { SERVICE_HREF } from "@/lib/environments";
+import { SEGMENT_HREF, SERVICE_HREF } from "@/lib/environments";
 
 interface SiteFooterProps {
   config?: {
@@ -51,8 +51,8 @@ export function SiteFooter({ config }: SiteFooterProps) {
   });
 
   return (
-    <footer className="relative z-10 -mt-px overflow-hidden bg-[#0b1220] text-[#e8edf5]">
-      <div className="container max-w-[1200px] py-16 sm:py-20">
+    <footer className="relative -mt-px bg-[#0b1220] text-[#e8edf5]">
+      <div className="container relative z-10 max-w-[1440px] py-16 pb-10 sm:py-20 lg:pr-24 lg:pb-28">
         <div className="grid grid-cols-1 gap-10 sm:grid-cols-2 lg:grid-cols-4">
           <div>
             <p className="mb-3 text-[22px] font-medium tracking-tight">Energon</p>
@@ -67,6 +67,14 @@ export function SiteFooter({ config }: SiteFooterProps) {
               <a href={SERVICE_HREF.pages} className="w-fit hover:underline">{t("house.pages.title")}</a>
               <a href={SERVICE_HREF.learn} className="w-fit hover:underline">{t("house.learn.title")}</a>
               <a href={SERVICE_HREF.custom} className="w-fit hover:underline">{t("house.custom.title")}</a>
+            </nav>
+            <p className="mb-4 mt-8 text-[14px] text-[#94a7c4]">{t("nav.segments")}</p>
+            <nav className="flex flex-col gap-2 text-[15px]">
+              <a href={SEGMENT_HREF.barber} className="w-fit hover:underline">{t("segments.barber.title")}</a>
+              <a href={SEGMENT_HREF.clinic} className="w-fit hover:underline">{t("segments.clinic.title")}</a>
+              <a href={SEGMENT_HREF.law} className="w-fit hover:underline">{t("segments.law.title")}</a>
+              <a href={SEGMENT_HREF.shop} className="w-fit hover:underline">{t("segments.shop.title")}</a>
+              <a href={SEGMENT_HREF.provider} className="w-fit hover:underline">{t("segments.provider.title")}</a>
             </nav>
           </div>
 
@@ -105,7 +113,11 @@ export function SiteFooter({ config }: SiteFooterProps) {
         </div>
 
         <div className="mt-12 flex flex-col justify-between gap-4 border-t border-white/10 pt-6 text-[14px] text-[#94a7c4] sm:flex-row">
-          <p>© {year} Energon. {t("footer.rights")}</p>
+          <p className="flex flex-wrap gap-x-2">
+            <span>© {year}</span>
+            <span>Energon.</span>
+            <span>{t("footer.rights")}</span>
+          </p>
           <div className="flex items-center gap-4">
             <a href="#conteudo" className="rounded-full bg-white px-4 py-2 text-[var(--ink)]">
               {t("footer.top")}
@@ -117,7 +129,7 @@ export function SiteFooter({ config }: SiteFooterProps) {
         </div>
       </div>
 
-      <div ref={markRef} className="footer-mark-mask relative flex h-[clamp(9.5rem,22vw,14.5rem)] items-end overflow-hidden px-4">
+      <div ref={markRef} className="footer-mark-mask relative z-10 mb-0 flex h-[clamp(9.5rem,22vw,14.5rem)] items-end overflow-hidden px-4 pb-28 lg:pb-0">
         <div
           className="footer-arc pointer-events-none absolute inset-x-[-10%] bottom-[-28%] h-[150%]"
           style={{
@@ -127,7 +139,7 @@ export function SiteFooter({ config }: SiteFooterProps) {
           aria-hidden
         />
         <p
-          className="footer-wordmark relative z-10 w-full text-center font-display text-[clamp(8.4rem,21vw,14.5rem)] font-medium leading-[0.82] tracking-tight"
+          className="footer-wordmark relative z-10 w-full text-center font-display text-[clamp(3.6rem,18vw,14.5rem)] font-medium leading-[0.82] tracking-tight lg:text-[clamp(8.4rem,21vw,14.5rem)]"
           style={{ transform: `translateY(${(1 - rise) * 108}%)` }}
         >
           energon

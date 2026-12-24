@@ -3,7 +3,6 @@
 import { useEffect, useRef, useState } from "react";
 import { useReducedMotion } from "framer-motion";
 import { useLanguage } from "@/app/contexts/LanguageContext";
-import { SwapFrame } from "@/app/components/SwapFrame";
 import { HOUSE_SHOTS } from "@/lib/energon-shots";
 import { SERVICE_HREF } from "@/lib/environments";
 
@@ -91,7 +90,7 @@ export function ServicesSection() {
     const laneWidth = lane === "left" ? leftLane : rightLane;
     const width = Math.min(PREVIEW_W, Math.max(180, laneWidth));
     const height = previewRef.current?.offsetHeight || PREVIEW_H;
-    const left = lane === "left" ? 12 : stageBox.width - width - 12;
+    const left = lane === "left" ? 12 : Math.max(12, stageBox.width - width - 104);
     const top = Math.min(Math.max(8, nodeTop - 18), Math.max(8, stageBox.height - height - 12));
     setPreview({
       left,
@@ -115,9 +114,10 @@ export function ServicesSection() {
   };
 
   useEffect(() => {
-    if (!active || window.matchMedia("(min-width: 1024px)").matches) return;
-    mobilePreviewRef.current?.scrollIntoView({ block: "nearest", behavior: reduce ? "auto" : "smooth" });
-  }, [active, reduce]);
+    if (window.matchMedia("(min-width: 1024px)").matches) return;
+    setActive("barber");
+    setShown("barber");
+  }, []);
 
   useEffect(() => {
     if (shown && preview.open) placePreview(shown);
@@ -153,7 +153,8 @@ export function ServicesSection() {
     const onPointer = (event: PointerEvent) => {
       const target = event.target as Node;
       const desktop = window.matchMedia("(min-width: 1024px)").matches;
-      const root = desktop ? stageRef.current : mobileListRef.current;
+      if (!desktop) return;
+      const root = stageRef.current;
       if (!root) return;
       if (!root.contains(target)) close();
     };
@@ -162,8 +163,8 @@ export function ServicesSection() {
   }, []);
 
   return (
-    <section id="ecossistema" aria-labelledby="ecossistema-heading" className="services-stage relative overflow-hidden py-16 text-[#e8edf5] md:py-24">
-      <div className="container relative z-10 max-w-[1200px]">
+    <section id="ecossistema" aria-labelledby="ecossistema-heading" className="services-stage relative scroll-mt-28 overflow-x-clip py-12 text-[#e8edf5] md:py-16 lg:pr-24">
+      <div className="container relative z-10 max-w-[1440px]">
         <div className="grid items-end gap-6 lg:grid-cols-12">
           <h2 id="ecossistema-heading" className="max-w-[12ch] font-display text-[clamp(2.6rem,5vw,4.6rem)] font-medium leading-[0.95] tracking-[-0.03em] text-[#e8edf5] lg:col-span-7">
             {t("ecosystem.title")}
@@ -174,7 +175,7 @@ export function ServicesSection() {
 
         <div
           ref={stageRef}
-          className="relative z-10 mt-8 hidden h-[46rem] w-full overflow-hidden lg:block"
+          className="relative z-10 mt-6 hidden h-[36rem] w-full overflow-hidden lg:block"
           onMouseLeave={close}
         >
           <svg className="absolute inset-0 h-full w-full" viewBox={`0 0 ${links.width} ${links.height}`} fill="none" aria-hidden>
@@ -219,6 +220,14 @@ export function ServicesSection() {
                 onMouseEnter={() => open(service.key)}
                 onFocus={() => open(service.key)}
                 onClick={() => {
+                  if (window.matchMedia("(min-width: 1024px)").matches) {
+                    window.location.href = SERVICE_HREF[service.key];
+                    return;
+                  }
+                  if (active !== service.key) {
+                    open(service.key);
+                    return;
+                  }
                   window.location.href = SERVICE_HREF[service.key];
                 }}
                 aria-pressed={selected}
@@ -238,11 +247,10 @@ export function ServicesSection() {
               width: preview.width,
               transformOrigin: preview.origin,
               opacity: preview.open && current ? 1 : 0,
-              transform: preview.open && current ? "scale(1)" : "scale(0.86)",
+              visibility: preview.open && current ? "visible" : "hidden",
+              transform: preview.open && current ? "scale(1)" : "scale(0.96)",
               pointerEvents: preview.open && current ? "auto" : "none",
-              transition: reduce
-                ? "none"
-                : "left 0.45s cubic-bezier(0.16, 1, 0.3, 1), top 0.45s cubic-bezier(0.16, 1, 0.3, 1), width 0.45s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.35s cubic-bezier(0.16, 1, 0.3, 1), transform 0.35s cubic-bezier(0.16, 1, 0.3, 1)",
+              transition: reduce ? "none" : "opacity 0.16s linear",
             }}
             onMouseEnter={() => {
               if (shown) open(shown);
@@ -250,81 +258,15 @@ export function ServicesSection() {
             aria-hidden={!preview.open}
           >
             {current ? (
-              <SwapFrame
-                activeKey={current.key}
-                reduce={reduce}
-                mode="media"
-                items={services.map((service) => ({
-                  key: service.key,
-                  node: (
-                    <>
-                      <span className="relative block aspect-[16/10] overflow-hidden rounded-xl bg-[#eef3fa]">
-                        {"composed" in service.shot && service.shot.composed ? null : "illustration" in service.shot && service.shot.illustration ? (
-                          <span className="absolute left-2 top-2 z-10 rounded-full bg-white/95 px-2 py-0.5 text-[11px] font-medium text-[#2563eb]">
-                            {t("shot.illustration")}
-                          </span>
-                        ) : "example" in service.shot && service.shot.example ? (
-                          <span className="absolute left-2 top-2 z-10 rounded-full bg-white/95 px-2 py-0.5 text-[11px] font-medium text-[#2563eb]">
-                            {t("shot.example")}
-                          </span>
-                        ) : null}
-                        {/* eslint-disable-next-line @next/next/no-img-element */}
-                        <img src={service.shot.desktop} alt={service.title} className={`h-full w-full ${"composed" in service.shot && service.shot.composed ? "object-contain object-center" : "object-cover object-top"}`} />
-                      </span>
-                      <span className="block px-1 pb-1 pt-3">
-                        <span className="block text-[24px] font-medium leading-tight">{service.title}</span>
-                        <span className="mt-1 block text-[15px] font-light leading-[1.45] text-[#3a4a63]">{service.description}</span>
-                        <span className="mt-3 flex flex-wrap gap-1.5">
-                          {service.chips.map((chip) => (
-                            <span key={chip} className="rounded-full bg-[#eef3fa] px-2.5 py-1 text-[12px] text-[#0b1220]">
-                              {chip}
-                            </span>
-                          ))}
-                        </span>
-                        <span className="mt-2 block text-[13px] text-[#2563eb]">{t("house.signature")}</span>
-                      </span>
-                    </>
-                  ),
-                }))}
-              />
-            ) : null}
-          </a>
-        </div>
-
-        <div className="container relative z-10 max-w-[1200px] lg:hidden">
-        <div ref={mobileListRef} className="mt-10 grid gap-3">
-          <div className="relative mx-auto mb-4 grid h-24 w-24 place-items-center rounded-full bg-white">
-            <p className="text-[22px] font-medium text-[#0b1220]">Energon</p>
-          </div>
-          {services.map((service) => {
-            const selected = active === service.key;
-            return (
-              <button
-                key={service.key}
-                type="button"
-                onClick={() => {
-                  window.location.href = SERVICE_HREF[service.key];
-                }}
-                className={`rounded-[18px] px-4 py-4 text-left ${
-                  selected ? "bg-[linear-gradient(135deg,#22d3ee,#2563eb_55%,#7c3aed)] text-white" : "bg-[#121a2e] text-[#e8edf5]"
-                }`}
-                aria-pressed={selected}
-              >
-                <span className="block text-[20px] font-medium">{service.title}</span>
-              </button>
-            );
-          })}
-          {active ? (
-            <a ref={mobilePreviewRef} href={current ? SERVICE_HREF[current.key] : "#ecossistema"} className="rounded-[18px] bg-white p-4 text-[#0b1220]">
-              {current ? (
-                <>
-                  <span className="relative mb-3 block aspect-[16/10] overflow-hidden rounded-xl">
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img src={current.shot.desktop} alt={current.title} className={`h-full w-full ${"composed" in current.shot && current.shot.composed ? "object-contain object-center" : "object-cover object-top"}`} />
-                  </span>
-                  <span className="block text-[20px] font-medium">{current.title}</span>
-                  <span className="mt-1 block text-[15px] font-light leading-[1.5] text-[#3a4a63]">{current.description}</span>
-                  <span className="mt-2 flex flex-wrap gap-1.5">
+              <span key={current.key} className="block">
+                <span className="relative block aspect-[16/10] overflow-hidden rounded-xl bg-[#eef3fa]">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src={current.shot.desktop} alt={current.title} className={`h-full w-full ${"composed" in current.shot && current.shot.composed ? "object-contain object-center" : "object-cover object-top"}`} />
+                </span>
+                <span className="block px-1 pb-1 pt-3">
+                  <span className="block text-[24px] font-medium leading-tight">{current.title}</span>
+                  <span className="mt-1 block text-[15px] font-light leading-[1.45] text-[#3a4a63]">{current.description}</span>
+                  <span className="mt-3 flex flex-wrap gap-1.5">
                     {current.chips.map((chip) => (
                       <span key={chip} className="rounded-full bg-[#eef3fa] px-2.5 py-1 text-[12px] text-[#0b1220]">
                         {chip}
@@ -332,10 +274,62 @@ export function ServicesSection() {
                     ))}
                   </span>
                   <span className="mt-2 block text-[13px] text-[#2563eb]">{t("house.signature")}</span>
-                </>
-              ) : null}
-            </a>
-          ) : null}
+                </span>
+              </span>
+            ) : null}
+          </a>
+        </div>
+
+        <div className="container relative z-10 max-w-[1440px] pb-40 lg:hidden">
+        <div ref={mobileListRef} className="mt-10 grid gap-3">
+          <div className="relative mx-auto mb-4 grid h-24 w-24 place-items-center rounded-full bg-white">
+            <p className="text-[22px] font-medium text-[#0b1220]">Energon</p>
+          </div>
+          {services.map((service) => {
+            const selected = active === service.key;
+            return (
+              <div key={service.key} className="grid gap-3">
+                <button
+                  type="button"
+                  data-mobile-service={service.key}
+                  onClick={() => {
+                    if (window.matchMedia("(min-width: 1024px)").matches) {
+                      window.location.href = SERVICE_HREF[service.key];
+                      return;
+                    }
+                    open(service.key);
+                  }}
+                  className={`rounded-[18px] px-4 py-4 text-left ${
+                    selected ? "bg-[linear-gradient(135deg,#22d3ee,#2563eb_55%,#7c3aed)] text-white" : "bg-[#121a2e] text-[#e8edf5]"
+                  }`}
+                  aria-pressed={selected}
+                >
+                  <span className="block text-[20px] font-medium">{service.title}</span>
+                </button>
+                {selected ? (
+                  <a ref={mobilePreviewRef} href={SERVICE_HREF[service.key]} className="rounded-[18px] bg-white p-4 text-[#0b1220]">
+                    <span className="relative mb-3 block aspect-[4/3] overflow-hidden rounded-xl bg-[#eef3fa]">
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img src={service.shot.desktop} alt={service.title} className="h-full w-full object-contain object-center" />
+                    </span>
+                    <span className="block text-[20px] font-medium">{service.title}</span>
+                    <span className="mt-1 block text-[15px] font-light leading-[1.5] text-[#3a4a63]">{service.description}</span>
+                    <span className="mt-2 flex flex-wrap gap-1.5">
+                      {service.chips.map((chip) => (
+                        <span key={chip} className="rounded-full bg-[#eef3fa] px-2.5 py-1 text-[12px] text-[#0b1220]">
+                          {chip}
+                        </span>
+                      ))}
+                    </span>
+                    <span className="mt-2 block text-[13px] text-[#2563eb]">{t("house.signature")}</span>
+                    <span className="mt-4 inline-flex h-11 items-center rounded-full bg-[#2563eb] px-4 text-[15px] text-white">
+                      {t("house.open")}
+                    </span>
+                  </a>
+                ) : null}
+              </div>
+            );
+          })}
         </div>
         </div>
     </section>

@@ -57,12 +57,12 @@ export function HeroOutcomeBridge() {
               ref={(node) => {
                 itemRefs.current[index] = node;
               }}
-              className={`grid grid-cols-1 items-start gap-8 overflow-hidden rounded-2xl px-5 py-6 transition-colors duration-500 lg:grid-cols-3 lg:px-7 ${
+              className={`grid grid-cols-1 items-start gap-3 overflow-hidden rounded-2xl px-4 py-4 transition-colors duration-500 lg:grid-cols-3 lg:gap-8 lg:px-7 lg:py-6 ${
                 selected ? "bg-[#e3edfb]" : "bg-white"
               }`}
             >
               <p className={`flex min-w-0 items-start gap-3 overflow-hidden text-[16px] font-light leading-[1.5] ${selected ? "text-[#243044]" : "text-[#3a4a63]"}`}>
-                <span className="mt-2 h-2 w-2 shrink-0 rounded-full bg-[#b42318]" aria-hidden />
+                <span className="mt-2 h-2 w-2 shrink-0 rounded-full bg-[#2563eb]" aria-hidden />
                 <span className="min-w-0 break-words">{t(`bridge.pain${key}`)}</span>
               </p>
               <h3 className={`min-w-0 overflow-hidden break-words font-display text-[28px] leading-[1.15] transition-colors duration-500 lg:text-[34px] ${selected ? "text-[#0b1220]" : "text-[#3a4a63]"}`}>

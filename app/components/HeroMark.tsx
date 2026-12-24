@@ -27,7 +27,7 @@ export function HeroMark() {
 
   return (
     <motion.div
-      className="relative z-10 mx-auto h-[min(62vw,20rem)] w-[min(62vw,18rem)] lg:h-[26rem] lg:w-[24rem]"
+      className="relative z-10 mx-auto h-[min(58vw,16.5rem)] w-[min(52vw,15rem)] lg:h-[20rem] lg:w-[18rem]"
       style={reduce ? undefined : { rotateX: springX, rotateY: springY, y: parallaxY, transformPerspective: 900 }}
     >
       <div className="absolute inset-[18%] rounded-full bg-[#22d3ee]/20 blur-3xl" />

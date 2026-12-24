@@ -2,6 +2,7 @@
 const nextConfig = {
   experimental: {
     serverComponentsExternalPackages: ["node:sqlite"],
+    scrollRestoration: true,
   },
   images: {
     dangerouslyAllowSVG: true,

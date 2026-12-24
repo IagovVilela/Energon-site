@@ -23,7 +23,6 @@ export function ServiceRunway() {
   const rowRefs = useRef<Array<HTMLAnchorElement | null>>([]);
   const hovering = useRef(false);
   const [active, setActive] = useState(0);
-  const [expanded, setExpanded] = useState(0);
   const [ready, setReady] = useState(false);
 
   useEffect(() => {
@@ -33,17 +32,6 @@ export function ServiceRunway() {
       image.src = SEGMENT_SHOTS[segment.key].src;
     });
   }, []);
-
-  useEffect(() => {
-    if (reduce) {
-      setExpanded(active);
-      return;
-    }
-    if (expanded === active) return;
-    setExpanded(-1);
-    const timer = window.setTimeout(() => setExpanded(active), 220);
-    return () => window.clearTimeout(timer);
-  }, [active, expanded, reduce]);
 
   useScrollClock(() => {
     if (hovering.current) return;
@@ -74,7 +62,7 @@ export function ServiceRunway() {
   const collapse = ready && !reduce;
 
   return (
-    <SectionShell id="servicos" labelledBy="servicos-heading" className="overflow-visible">
+    <SectionShell id="servicos" labelledBy="servicos-heading" className="overflow-visible pb-28 lg:pb-0">
       <div className="mb-8 grid items-end gap-4 lg:mb-10 lg:grid-cols-12">
         <h2 id="servicos-heading" className="headline-lg lg:col-span-6">
           {t("segments.title")}
@@ -92,16 +80,24 @@ export function ServiceRunway() {
       >
         {SEGMENTS.map((segment, index) => {
           const selected = index === active;
-          const open = !collapse || index === expanded;
+          const open = !collapse || index === active;
           const shot = SEGMENT_SHOTS[segment.key];
           const labeled = "labeled" in shot && shot.labeled;
-          const label = labeled ? null : shot.kind === "illustration" ? t("shot.illustration") : shot.kind === "example" ? t("shot.example") : null;
+          const label = null;
+          void labeled;
           return (
             <a
               key={segment.key}
               href={SEGMENT_HREF[segment.key]}
               ref={(node) => {
                 rowRefs.current[index] = node;
+              }}
+              onClick={(event) => {
+                if (window.matchMedia("(min-width: 1024px) and (hover: hover)").matches) return;
+                if (active !== index) {
+                  event.preventDefault();
+                  setActive(index);
+                }
               }}
               onMouseEnter={() => {
                 hovering.current = true;
@@ -125,7 +121,7 @@ export function ServiceRunway() {
                 <img
                   src={shot.src}
                   alt=""
-                  className={`h-full w-full object-cover object-[center_28%] ${selected || !collapse ? "grayscale-0" : "grayscale"}`}
+                  className={`h-full w-full ${shot.fit === "contain" ? "object-contain object-center" : "object-cover object-[center_28%]"} ${selected || !collapse ? "grayscale-0" : "grayscale"}`}
                 />
               </span>
               <span>

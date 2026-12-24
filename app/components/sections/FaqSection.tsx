@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useState } from "react";
 import { ChevronDown } from "lucide-react";
 import { useLanguage } from "@/app/contexts/LanguageContext";
 import { SectionShell } from "@/app/components/layout/SectionShell";
@@ -10,38 +10,28 @@ const QUESTIONS = ["1", "2", "3", "4", "5", "6"] as const;
 export function FaqSection() {
   const { t } = useLanguage();
   const [open, setOpen] = useState<string | null>("1");
-  const [shown, setShown] = useState<string | null>("1");
-  const timer = useRef(0);
 
   const choose = (key: string) => {
-    window.clearTimeout(timer.current);
-    if (open === key) {
-      setOpen(null);
-      setShown(null);
-      return;
-    }
-    setOpen(key);
-    setShown(null);
-    timer.current = window.setTimeout(() => setShown(key), 460);
+    setOpen((current) => (current === key ? null : key));
   };
 
   return (
-    <SectionShell id="faq" labelledBy="faq-heading">
-      <div className="mb-10 lg:mb-14">
+    <SectionShell id="faq" labelledBy="faq-heading" className="max-md:!pt-2 pb-32 lg:pr-24">
+      <div className="mb-3 lg:mb-14">
         <p className="editorial-label mb-4">{t("faq.eyebrow")}</p>
         <h2 id="faq-heading" className="headline-lg">
           {t("faq.title")}
         </h2>
       </div>
-      <div className="mx-auto flex max-w-[56rem] flex-col gap-3">
+      <div className="mx-auto flex max-w-[56rem] flex-col gap-2 lg:gap-3">
         {QUESTIONS.map((key) => {
-          const expanded = shown === key;
+          const expanded = open === key;
           const pressed = open === key;
           return (
             <div key={key} className={`rounded-[22px] px-5 py-2 ${pressed ? "bg-[#e3edfb]" : "bg-white"}`}>
               <button
                 type="button"
-                className="flex min-h-14 w-full items-center justify-between gap-4 text-left"
+                className="flex min-h-12 w-full items-center justify-between gap-4 text-left lg:min-h-14"
                 aria-expanded={pressed}
                 onClick={() => choose(key)}
               >

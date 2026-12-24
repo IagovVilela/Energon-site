@@ -21,8 +21,10 @@ export function CTASection() {
 
   return (
     <SectionTransition variant="none">
-      <section id="fechamento" className="close-stage relative z-10 flex min-h-[70svh] items-center overflow-hidden py-16 md:py-24">
-        <CloseField />
+      <section id="fechamento" className="close-stage relative flex min-h-[70svh] items-center py-16 md:py-24">
+        <div className="pointer-events-none absolute inset-0 overflow-hidden" aria-hidden>
+          <CloseField />
+        </div>
         <div className="container relative z-10 max-w-[920px] text-center">
           <h2 className="headline-xl mx-auto max-w-[14ch] uppercase text-[var(--ink)] sm:max-w-none">
             {title.lead}
@@ -36,16 +38,15 @@ export function CTASection() {
           <p className="mx-auto mt-6 max-w-xl text-[18px] font-light leading-[1.5] text-[var(--copy)]">
             {t("cta.main.subtitle")}
           </p>
-          <div className="mt-8 flex flex-wrap justify-center gap-4">
-            <Link href="#contato" className="site-cta">
+          <div className="mt-8 flex w-full max-w-full flex-col items-stretch justify-center gap-3 px-1 sm:flex-row sm:flex-wrap sm:items-center">
+            <Link href="#contato" className="site-cta w-full sm:w-auto">
               {t("cta.main.button")}
             </Link>
             <a
               href={whatsappHref()}
               target="_blank"
               rel="noopener noreferrer"
-              className="site-link"
-              style={{ background: "var(--page)" }}
+              className="site-link w-full bg-[#f5f8fc] sm:w-auto"
             >
               {t("cta.whatsapp")}
             </a>
