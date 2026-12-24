@@ -61,7 +61,7 @@ export function EnvironmentPage({ env }: { env: Environment }) {
 
   return (
     <CinematicPage>
-      <main className="theme-agency light relative min-h-screen pb-28 md:pb-8" style={{ background: env.theme.page, color: env.theme.ink }}>
+      <main className="theme-agency light relative min-h-screen md:pb-8" style={{ background: env.theme.page, color: env.theme.ink }}>
         <SiteNav />
 
         <section className="relative px-5 pb-28 pt-32 lg:px-8" style={{ background: env.theme.hero }}>

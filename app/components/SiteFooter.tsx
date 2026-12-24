@@ -51,7 +51,7 @@ export function SiteFooter({ config }: SiteFooterProps) {
   });
 
   return (
-    <footer className="relative -mt-px bg-[#0b1220] text-[#e8edf5]">
+    <footer className="relative -mt-px bg-[#0b1220] pb-[calc(7rem+env(safe-area-inset-bottom,0px))] text-[#e8edf5] md:pb-0">
       <div className="container relative z-10 max-w-[1440px] py-14 pb-8 sm:py-16 lg:pr-24 lg:pb-10">
         <div className="grid grid-cols-1 gap-10 sm:grid-cols-2 lg:grid-cols-5">
           <div>
@@ -113,24 +113,24 @@ export function SiteFooter({ config }: SiteFooterProps) {
           </div>
         </div>
 
-        <div className="mt-8 flex flex-col justify-between gap-4 border-t border-white/10 pt-6 text-[14px] text-[#94a7c4] sm:flex-row">
-          <p className="flex flex-wrap gap-x-2">
+        <div className="mt-8 flex flex-col justify-between gap-5 border-t border-white/10 pt-6 text-[14px] text-[#94a7c4] sm:flex-row sm:items-center">
+          <p className="flex flex-wrap gap-x-2 leading-relaxed">
             <span>© {year}</span>
             <span>Energon.</span>
             <span>{t("footer.rights")}</span>
           </p>
-          <div className="flex items-center gap-4">
-            <a href="#conteudo" className="rounded-full bg-white px-4 py-2 text-[var(--ink)]">
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-3">
+            <a href="#conteudo" className="inline-flex min-h-11 items-center rounded-full bg-white px-4 py-2 text-[var(--ink)]">
               {t("footer.top")}
             </a>
-            <Link href="/admin/login" className="hover:text-white">
+            <Link href="/admin/login" className="inline-flex min-h-11 items-center hover:text-white">
               {t("footer.admin")}
             </Link>
           </div>
         </div>
       </div>
 
-      <div ref={markRef} className="footer-mark-mask relative z-10 mb-0 flex h-[clamp(7.5rem,16vw,11.5rem)] items-end overflow-hidden px-4 pb-24 lg:pb-0">
+      <div ref={markRef} className="footer-mark-mask relative z-10 mb-0 flex h-[clamp(7.5rem,16vw,11.5rem)] items-end overflow-hidden px-4">
         <div
           className="footer-arc pointer-events-none absolute inset-x-[-10%] bottom-[-28%] h-[150%]"
           style={{

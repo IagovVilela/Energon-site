@@ -72,7 +72,7 @@ export default async function Home() {
   }
 
   return (
-    <main className="theme-agency light relative min-h-screen bg-[var(--page)] pb-24 text-foreground selection:bg-[#a5f3fc]/50 md:pb-0">
+    <main className="theme-agency light relative min-h-screen bg-[var(--page)] text-foreground selection:bg-[#a5f3fc]/50">
       <CinematicPage>
         <HomeScrollMemory />
         <SiteNav previewImage={projects.find((project) => project.imageUrl)?.imageUrl} />

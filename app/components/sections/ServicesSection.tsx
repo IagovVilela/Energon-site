@@ -1,19 +1,29 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useReducedMotion } from "framer-motion";
 import { useLanguage } from "@/app/contexts/LanguageContext";
 import { HOUSE_SHOTS } from "@/lib/energon-shots";
 import { HOUSE_SERVICES, SERVICE_HREF } from "@/lib/environments";
 
 const NODE_PLACE = {
-  barber: { x: 22, y: 8 },
-  clinic: { x: 58, y: 6 },
-  pages: { x: 12, y: 34 },
-  learn: { x: 66, y: 32 },
-  enterprise: { x: 16, y: 60 },
-  gringo: { x: 62, y: 58 },
-  custom: { x: 40, y: 82 },
+  barber: { x: 12, y: 20 },
+  clinic: { x: 50, y: 7 },
+  pages: { x: 10, y: 48 },
+  learn: { x: 88, y: 20 },
+  enterprise: { x: 12, y: 78 },
+  gringo: { x: 89, y: 60 },
+  custom: { x: 50, y: 94 },
+} as const;
+
+const MOBILE_PLACE = {
+  barber: { x: 24, y: 18 },
+  clinic: { x: 72, y: 16 },
+  pages: { x: 16, y: 46 },
+  learn: { x: 84, y: 44 },
+  enterprise: { x: 22, y: 76 },
+  gringo: { x: 78, y: 74 },
+  custom: { x: 50, y: 92 },
 } as const;
 
 const NODES = HOUSE_SERVICES.map((item) => ({
@@ -23,25 +33,59 @@ const NODES = HOUSE_SERVICES.map((item) => ({
 
 type NodeKey = (typeof NODES)[number]["key"];
 
-const PREVIEW_W = 400;
-const PREVIEW_H = 492;
+const PREVIEW_W = 372;
+const PREVIEW_MIN_W = 312;
+const PREVIEW_H = 468;
+const GAP = 14;
+const PAD = 16;
+
+type Box = { left: number; top: number; right: number; bottom: number };
+
+function overlaps(a: Box, b: Box, pad = 8) {
+  return a.left < b.right + pad && a.right > b.left - pad && a.top < b.bottom + pad && a.bottom > b.top - pad;
+}
+
+function clamp(value: number, min: number, max: number) {
+  return Math.min(max, Math.max(min, value));
+}
+
+function areaOverlap(a: Box, b: Box) {
+  const width = Math.max(0, Math.min(a.right, b.right) - Math.max(a.left, b.left));
+  const height = Math.max(0, Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top));
+  return width * height;
+}
 
 export function ServicesSection() {
-  const { t } = useLanguage();
+  const { t, language } = useLanguage();
   const reduce = useReducedMotion();
   const stageRef = useRef<HTMLDivElement>(null);
   const previewRef = useRef<HTMLAnchorElement>(null);
-  const mobilePreviewRef = useRef<HTMLAnchorElement>(null);
-  const mobileListRef = useRef<HTMLDivElement>(null);
   const nodeRefs = useRef<Partial<Record<NodeKey, HTMLButtonElement | null>>>({});
+  const closeTimer = useRef<number | null>(null);
+  const glideRef = useRef(false);
   const [active, setActive] = useState<NodeKey | null>(null);
   const [shown, setShown] = useState<NodeKey | null>(null);
-  const [preview, setPreview] = useState({ left: 0, top: 0, width: PREVIEW_W, origin: "center center", open: false });
-  const [links, setLinks] = useState<{ width: number; height: number; hubX: number; hubY: number; nodes: Partial<Record<NodeKey, { x: number; y: number }>> }>({
+  const [glide, setGlide] = useState(false);
+  const [preview, setPreview] = useState({
+    left: 0,
+    top: 0,
+    width: PREVIEW_W,
+    origin: "left center",
+    slideX: 10,
+    slideY: 0,
+    open: false,
+  });
+  const [links, setLinks] = useState<{
+    width: number;
+    height: number;
+    hubX: number;
+    hubY: number;
+    nodes: Partial<Record<NodeKey, { x: number; y: number }>>;
+  }>({
     width: 1000,
-    height: 736,
+    height: 1088,
     hubX: 500,
-    hubY: 236,
+    hubY: 522,
     nodes: {},
   });
 
@@ -82,55 +126,270 @@ export function ServicesSection() {
   const placePreview = (key: NodeKey) => {
     const stage = stageRef.current;
     const node = nodeRefs.current[key];
+    const card = previewRef.current;
     if (!stage || !node) return;
+
     const stageBox = stage.getBoundingClientRect();
     const nodeBox = node.getBoundingClientRect();
-    const nodeTop = nodeBox.top - stageBox.top;
-    const boxes = NODES.map((item) => nodeRefs.current[item.key]?.getBoundingClientRect()).filter((box): box is DOMRect => Boolean(box));
-    const leftEdge = Math.min(...boxes.map((box) => box.left - stageBox.left));
-    const rightEdge = Math.max(...boxes.map((box) => box.right - stageBox.left));
-    const leftLane = leftEdge - 24;
-    const rightLane = stageBox.width - rightEdge - 24;
-    const midX = nodeBox.left + nodeBox.width / 2 - stageBox.left;
-    const preferLeft = key === "custom" ? leftLane >= rightLane : midX < stageBox.width / 2;
-    const lane = preferLeft ? (leftLane >= 240 || leftLane >= rightLane ? "left" : "right") : rightLane >= 240 || rightLane >= leftLane ? "right" : "left";
-    const laneWidth = lane === "left" ? leftLane : rightLane;
-    const width = Math.min(PREVIEW_W, Math.max(180, laneWidth));
-    const height = previewRef.current?.offsetHeight || PREVIEW_H;
-    const left = lane === "left" ? 12 : Math.max(12, stageBox.width - width - 104);
-    const top = Math.min(Math.max(8, nodeTop - 18), Math.max(8, stageBox.height - height - 12));
-    setPreview({
-      left,
-      top,
-      width,
-      origin: lane === "left" ? "right center" : "left center",
-      open: true,
+    if (stageBox.width < 320 || nodeBox.width < 8) return;
+    const heading = document.getElementById("ecossistema-heading");
+    const rail = document.querySelector<HTMLElement>(".fixed.bottom-6.right-4");
+    const hub = stage.querySelector("[data-eco-hub]");
+
+    const nodeRel: Box = {
+      left: nodeBox.left - stageBox.left,
+      top: nodeBox.top - stageBox.top,
+      right: nodeBox.right - stageBox.left,
+      bottom: nodeBox.bottom - stageBox.top,
+    };
+    const midX = (nodeRel.left + nodeRel.right) / 2;
+    const midY = (nodeRel.top + nodeRel.bottom) / 2;
+    const height = card?.offsetHeight || PREVIEW_H;
+
+    const minTop = PAD;
+    const maxBottom = stageBox.height - PAD;
+    const maxRight = stageBox.width - PAD;
+    const minLeft = PAD;
+
+    const extras: Box[] = [];
+    if (heading) {
+      const headingBox = heading.getBoundingClientRect();
+      if (headingBox.bottom > stageBox.top && headingBox.top < stageBox.bottom) {
+        extras.push({
+          left: headingBox.left - stageBox.left,
+          top: headingBox.top - stageBox.top,
+          right: headingBox.right - stageBox.left,
+          bottom: headingBox.bottom - stageBox.top,
+        });
+      }
+    }
+
+    if (rail) {
+      const railBox = rail.getBoundingClientRect();
+      const railVisible = getComputedStyle(rail).opacity !== "0" && railBox.width > 8;
+      if (railVisible && railBox.left < stageBox.right && railBox.right > stageBox.left && railBox.top < stageBox.bottom && railBox.bottom > stageBox.top) {
+        extras.push({
+          left: railBox.left - stageBox.left,
+          top: railBox.top - stageBox.top,
+          right: railBox.right - stageBox.left,
+          bottom: railBox.bottom - stageBox.top,
+        });
+      }
+    }
+
+    const blockers: Box[] = NODES.map((item) => {
+      const button = nodeRefs.current[item.key];
+      if (!button) return null;
+      const box = button.getBoundingClientRect();
+      return {
+        left: box.left - stageBox.left,
+        top: box.top - stageBox.top,
+        right: box.right - stageBox.left,
+        bottom: box.bottom - stageBox.top,
+      };
+    }).filter((box): box is Box => Boolean(box));
+
+    const hubBox = hub?.getBoundingClientRect();
+    const hubRel = hubBox
+      ? {
+          left: hubBox.left - stageBox.left,
+          top: hubBox.top - stageBox.top,
+          right: hubBox.right - stageBox.left,
+          bottom: hubBox.bottom - stageBox.top,
+        }
+      : null;
+
+    const preferRight = midX < stageBox.width / 2;
+    const nearCenterX = Math.abs(midX - stageBox.width / 2) < stageBox.width * 0.18;
+    const topBand = nearCenterX && midY < stageBox.height * 0.2;
+    const bottomBand = nearCenterX && midY > stageBox.height * 0.8;
+    const sides = (
+      topBand
+        ? ["below", "right", "left", "above"]
+        : bottomBand
+          ? ["above", "right", "left", "below"]
+          : preferRight
+            ? ["right", "left", "below", "above"]
+            : ["left", "right", "below", "above"]
+    ) as Array<"right" | "left" | "below" | "above">;
+
+    const widthChoices = [PREVIEW_W, 344, PREVIEW_MIN_W];
+    let best: { left: number; top: number; width: number; origin: string; slideX: number; slideY: number; score: number } | null = null;
+
+    for (const width of widthChoices) {
+      for (const side of sides) {
+        let left = nodeRel.right + GAP;
+        let top = midY - height / 2;
+        let origin = "left center";
+        let slideX = -10;
+        let slideY = 0;
+
+        if (side === "left") {
+          left = nodeRel.left - GAP - width;
+          origin = "right center";
+          slideX = 10;
+        } else if (side === "below") {
+          left = midX - width / 2;
+          top = nodeRel.bottom + GAP;
+          origin = "center top";
+          slideX = 0;
+          slideY = -10;
+        } else if (side === "above") {
+          left = midX - width / 2;
+          top = nodeRel.top - GAP - height;
+          origin = "center bottom";
+          slideX = 0;
+          slideY = 10;
+        }
+
+        left = clamp(left, minLeft, Math.max(minLeft, maxRight - width));
+        top = clamp(top, minTop, Math.max(minTop, maxBottom - height));
+
+        extras.forEach((box) => {
+          const cardBox = { left, top, right: left + width, bottom: top + height };
+          if (!overlaps(cardBox, box, 8)) return;
+          if (box.left > stageBox.width * 0.6) left = clamp(box.left - 12 - width, minLeft, Math.max(minLeft, maxRight - width));
+          if (box.top > stageBox.height * 0.55) top = clamp(box.top - 12 - height, minTop, Math.max(minTop, maxBottom - height));
+          if (box.bottom < stageBox.height * 0.35) top = clamp(box.bottom + 10, minTop, Math.max(minTop, maxBottom - height));
+        });
+
+        const separate = () => {
+          for (let step = 0; step < 8; step += 1) {
+            let moved = false;
+            blockers.forEach((box) => {
+              if (box.left === nodeRel.left && box.top === nodeRel.top && box.right === nodeRel.right && box.bottom === nodeRel.bottom) return;
+              const currentBox = { left, top, right: left + width, bottom: top + height };
+              if (!overlaps(currentBox, box, 6)) return;
+              const cardMidX = left + width / 2;
+              const cardMidY = top + height / 2;
+              const nodeMidX = (box.left + box.right) / 2;
+              const nodeMidY = (box.top + box.bottom) / 2;
+              const verticalFirst = Math.abs(cardMidY - nodeMidY) > Math.abs(cardMidX - nodeMidX);
+              const candidates = verticalFirst
+                ? [
+                    { left, top: cardMidY < nodeMidY ? box.top - 8 - height : box.bottom + 8 },
+                    { left: cardMidX < nodeMidX ? box.left - 8 - width : box.right + 8, top },
+                  ]
+                : [
+                    { left: cardMidX < nodeMidX ? box.left - 8 - width : box.right + 8, top },
+                    { left, top: cardMidY < nodeMidY ? box.top - 8 - height : box.bottom + 8 },
+                  ];
+              const next = candidates
+                .map((candidate) => ({
+                  left: clamp(candidate.left, minLeft, Math.max(minLeft, maxRight - width)),
+                  top: clamp(candidate.top, minTop, Math.max(minTop, maxBottom - height)),
+                }))
+                .find((candidate) => !overlaps({ left: candidate.left, top: candidate.top, right: candidate.left + width, bottom: candidate.top + height }, nodeRel, 4));
+              if (!next) return;
+              left = next.left;
+              top = next.top;
+              moved = true;
+            });
+            if (!moved) break;
+          }
+        };
+
+        separate();
+
+        if (overlaps({ left, top, right: left + width, bottom: top + height }, nodeRel, 4)) {
+          if (side === "right") left = clamp(nodeRel.right + GAP, minLeft, Math.max(minLeft, maxRight - width));
+          if (side === "left") left = clamp(nodeRel.left - GAP - width, minLeft, Math.max(minLeft, maxRight - width));
+          if (side === "below") top = clamp(nodeRel.bottom + GAP, minTop, Math.max(minTop, maxBottom - height));
+          if (side === "above") top = clamp(nodeRel.top - GAP - height, minTop, Math.max(minTop, maxBottom - height));
+          if (overlaps({ left, top, right: left + width, bottom: top + height }, nodeRel, 4)) {
+            if (nodeRel.right + GAP + width <= maxRight) left = nodeRel.right + GAP;
+            else if (nodeRel.left - GAP - width >= minLeft) left = nodeRel.left - GAP - width;
+            else if (nodeRel.top - GAP - height >= minTop) top = nodeRel.top - GAP - height;
+            else top = clamp(nodeRel.bottom + GAP, minTop, Math.max(minTop, maxBottom - height));
+          }
+        }
+
+        separate();
+
+        const cardBox: Box = { left, top, right: left + width, bottom: top + height };
+        const coversNode = overlaps(cardBox, nodeRel, 4);
+        const nodeHits = blockers.reduce((sum, box) => sum + areaOverlap(cardBox, box), 0);
+        const extraHits = extras.reduce((sum, box) => sum + areaOverlap(cardBox, box), 0);
+        const hubHit = hubRel ? areaOverlap(cardBox, hubRel) : 0;
+        const dist = Math.hypot((cardBox.left + cardBox.right) / 2 - midX, (cardBox.top + cardBox.bottom) / 2 - midY);
+        const gapX = Math.max(0, nodeRel.left - cardBox.right, cardBox.left - nodeRel.right);
+        const gapY = Math.max(0, nodeRel.top - cardBox.bottom, cardBox.top - nodeRel.bottom);
+        const detached = gapX > 28 && gapY > 28 ? 600 : 0;
+        const preferred = side === sides[0] ? 0 : side === sides[1] ? 40 : 80;
+        const shrunk = PREVIEW_W - width;
+        const score = (coversNode ? 50000 : 0) + nodeHits * 40 + extraHits * 30 + hubHit * 0.2 + dist * 0.35 + detached + preferred + shrunk * 8;
+
+        if (!best || score < best.score) {
+          best = { left, top, width, origin, slideX, slideY, score };
+        }
+        if (!coversNode && nodeHits === 0 && width === PREVIEW_W && side === sides[0]) break;
+      }
+        if (best && best.score < 200 && best.width === width) break;
+    }
+
+    if (!best) return;
+
+    setPreview((currentPreview) => {
+      if (
+        currentPreview.open &&
+        currentPreview.left === best.left &&
+        currentPreview.top === best.top &&
+        currentPreview.width === best.width &&
+        currentPreview.origin === best.origin
+      ) {
+        return currentPreview;
+      }
+      return {
+        left: best.left,
+        top: best.top,
+        width: best.width,
+        origin: best.origin,
+        slideX: best.slideX,
+        slideY: best.slideY,
+        open: true,
+      };
     });
   };
 
   const open = (key: NodeKey) => {
+    if (closeTimer.current) {
+      window.clearTimeout(closeTimer.current);
+      closeTimer.current = null;
+    }
+    if (!preview.open) {
+      glideRef.current = false;
+      setGlide(false);
+    }
     setActive(key);
     setShown(key);
-    placePreview(key);
+    if (window.matchMedia("(min-width: 1024px)").matches) placePreview(key);
   };
 
   const close = () => {
     setActive(null);
-    setShown(null);
+    glideRef.current = false;
+    setGlide(false);
     setPreview((currentPreview) => ({ ...currentPreview, open: false }));
+    if (closeTimer.current) window.clearTimeout(closeTimer.current);
+    closeTimer.current = window.setTimeout(() => {
+      setShown(null);
+      closeTimer.current = null;
+    }, reduce ? 0 : 180);
   };
 
-  useEffect(() => {
-    if (window.matchMedia("(min-width: 1024px)").matches) return;
-    setActive("barber");
-    setShown("barber");
-  }, []);
-
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (shown && preview.open) placePreview(shown);
-    // placePreview reads the latest layout; shown is the trigger after the card content changes.
+    if (shown && preview.open && !glideRef.current) {
+      const frame = window.requestAnimationFrame(() => {
+        glideRef.current = true;
+        setGlide(true);
+      });
+      return () => window.cancelAnimationFrame(frame);
+    }
+    return undefined;
+    // Placement follows the hovered node after the card content paints.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [shown]);
+  }, [shown, preview.open, language]);
 
   useEffect(() => {
     measureLinks();
@@ -139,9 +398,12 @@ export function ServicesSection() {
       if (shown) placePreview(shown);
     };
     window.addEventListener("resize", onResize);
+    const observer = new ResizeObserver(onResize);
+    if (stageRef.current) observer.observe(stageRef.current);
     const frame = window.requestAnimationFrame(measureLinks);
     return () => {
       window.removeEventListener("resize", onResize);
+      observer.disconnect();
       window.cancelAnimationFrame(frame);
     };
     // Links follow the stage after fonts and images settle.
@@ -166,8 +428,25 @@ export function ServicesSection() {
       if (!root.contains(target)) close();
     };
     window.addEventListener("pointerdown", onPointer);
-    return () => window.removeEventListener("pointerdown", onPointer);
+    return () => {
+      window.removeEventListener("pointerdown", onPointer);
+      if (closeTimer.current) window.clearTimeout(closeTimer.current);
+    };
+    // Close only uses stable setters.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  const previewMotion = {
+    opacity: preview.open && current ? 1 : 0,
+    visibility: preview.open && current ? ("visible" as const) : ("hidden" as const),
+    transform: preview.open && current ? "translate(0px, 0px)" : `translate(${preview.slideX}px, ${preview.slideY}px)`,
+    pointerEvents: preview.open && current ? ("auto" as const) : ("none" as const),
+    transition: reduce
+      ? "none"
+      : glide
+        ? "opacity 0.18s cubic-bezier(0.22, 1, 0.36, 1), transform 0.18s cubic-bezier(0.22, 1, 0.36, 1), left 0.22s cubic-bezier(0.22, 1, 0.36, 1), top 0.22s cubic-bezier(0.22, 1, 0.36, 1), width 0.18s cubic-bezier(0.22, 1, 0.36, 1)"
+        : "opacity 0.18s cubic-bezier(0.22, 1, 0.36, 1), transform 0.18s cubic-bezier(0.22, 1, 0.36, 1)",
+  };
 
   return (
     <section id="ecossistema" aria-labelledby="ecossistema-heading" className="services-stage relative scroll-mt-28 overflow-x-clip py-12 text-[#e8edf5] md:py-16 lg:pr-24">
@@ -180,173 +459,173 @@ export function ServicesSection() {
         </div>
       </div>
 
-        <div
-          ref={stageRef}
-          className="relative z-10 mt-6 hidden h-[44rem] w-full overflow-hidden lg:block"
-          onMouseLeave={close}
-        >
-          <svg className="absolute inset-0 h-full w-full" viewBox={`0 0 ${links.width} ${links.height}`} fill="none" aria-hidden>
-            <circle cx={links.hubX} cy={links.hubY} r="156" stroke="rgba(34,211,238,0.18)" strokeWidth="1.2" />
-            {NODES.map((node) => {
-              const point = links.nodes[node.key];
-              if (!point) return null;
-              const lit = active === node.key;
-              return (
-                <path
-                  key={node.key}
-                  d={`M${links.hubX} ${links.hubY} L${point.x} ${point.y}`}
-                  stroke={lit ? "#22d3ee" : "rgba(197,210,230,0.38)"}
-                  strokeWidth={lit ? 2 : 1.2}
-                />
-              );
-            })}
-          </svg>
+      <div
+        ref={stageRef}
+        className="relative z-10 mt-6 hidden h-[68rem] w-full lg:block"
+        onMouseLeave={close}
+      >
+        <svg className="absolute inset-0 h-full w-full" viewBox={`0 0 ${links.width} ${links.height}`} fill="none" aria-hidden>
+          <circle cx={links.hubX} cy={links.hubY} r="196" stroke="rgba(34,211,238,0.18)" strokeWidth="1.2" />
+          {NODES.map((node) => {
+            const point = links.nodes[node.key];
+            if (!point) return null;
+            const lit = active === node.key;
+            return (
+              <path
+                key={node.key}
+                d={`M${links.hubX} ${links.hubY} L${point.x} ${point.y}`}
+                stroke={lit ? "#22d3ee" : "rgba(197,210,230,0.38)"}
+                strokeWidth={lit ? 2 : 1.2}
+              />
+            );
+          })}
+        </svg>
 
-          <div data-eco-hub className="absolute left-1/2 top-[32%] z-20 -translate-x-1/2 -translate-y-1/2">
-            <span className="eco-ripple absolute inset-[-28%] rounded-full" aria-hidden />
-            <div className="relative grid h-[7.5rem] w-[7.5rem] place-items-center rounded-full bg-white text-center shadow-[0_18px_40px_-24px_rgba(37,99,235,0.45)]">
-              <p className="text-[26px] font-medium leading-none tracking-tight text-[#0b1220]">Energon</p>
-            </div>
+        <div data-eco-hub className="absolute left-1/2 top-[48%] z-20 -translate-x-1/2 -translate-y-1/2">
+          <span className="eco-ripple absolute inset-[-28%] rounded-full" aria-hidden />
+          <div className="relative grid h-[7.5rem] w-[7.5rem] place-items-center rounded-full bg-white text-center shadow-[0_18px_40px_-24px_rgba(37,99,235,0.45)]">
+            <p className="text-[26px] font-medium leading-none tracking-tight text-[#0b1220]">Energon</p>
           </div>
+        </div>
 
+        {services.map((service) => {
+          const selected = active === service.key;
+          return (
+            <button
+              key={service.key}
+              type="button"
+              ref={(node) => {
+                nodeRefs.current[service.key] = node;
+              }}
+              className={`absolute z-30 max-w-[16.5rem] -translate-x-1/2 -translate-y-1/2 rounded-full px-4 py-3 text-left text-[16px] leading-snug transition-[box-shadow,background-color,color] duration-300 ${
+                selected
+                  ? "bg-[linear-gradient(135deg,#22d3ee,#2563eb_55%,#7c3aed)] text-white shadow-[0_0_28px_rgba(34,211,238,0.35)]"
+                  : "bg-[#121a2e] text-[#e8edf5] shadow-[inset_0_0_0_1px_rgba(232,237,245,0.28)]"
+              }`}
+              style={{ left: `${service.x}%`, top: `${service.y}%` }}
+              onMouseEnter={() => open(service.key)}
+              onFocus={() => open(service.key)}
+              onClick={() => {
+                window.location.href = SERVICE_HREF[service.key];
+              }}
+              aria-pressed={selected}
+            >
+              {service.title}
+            </button>
+          );
+        })}
+
+        <a
+          ref={previewRef}
+          href={current ? SERVICE_HREF[current.key] : "#ecossistema"}
+          className="absolute z-40 rounded-2xl bg-white p-4 text-[#0b1220] shadow-[0_24px_48px_-24px_rgba(0,0,0,0.45)]"
+          style={{
+            left: preview.left,
+            top: preview.top,
+            width: preview.width,
+            transformOrigin: preview.origin,
+            ...previewMotion,
+          }}
+          onMouseEnter={() => {
+            if (shown) open(shown);
+          }}
+          aria-hidden={!preview.open}
+        >
+          {current ? (
+            <>
+              <span className="relative block aspect-[4/3] overflow-hidden rounded-xl bg-[#eef3fa]">
+                {services.map((service) => (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img
+                    key={service.key}
+                    src={service.shot.desktop}
+                    alt={service.key === current.key ? current.title : ""}
+                    className="absolute inset-0 h-full w-full object-cover object-center"
+                    style={{
+                      opacity: service.key === current.key ? 1 : 0,
+                      transition: reduce ? "none" : "opacity 0.16s linear",
+                    }}
+                  />
+                ))}
+              </span>
+              <span className="mt-3 block px-1 pb-1">
+                <span className="block text-[24px] font-medium leading-tight">{current.title}</span>
+                <span className="mt-1 block text-[15px] font-light leading-[1.45] text-[#3a4a63]">{current.description}</span>
+                <span className="mt-3 flex flex-wrap gap-1.5">
+                  {current.chips.map((chip) => (
+                    <span key={chip} className="rounded-full bg-[#eef3fa] px-2.5 py-1 text-[12px] text-[#0b1220]">
+                      {chip}
+                    </span>
+                  ))}
+                </span>
+                <span className="mt-2 block text-[13px] text-[#2563eb]">{t("house.signature")}</span>
+              </span>
+            </>
+          ) : null}
+        </a>
+      </div>
+
+      <div className="container relative z-10 max-w-[1440px] pb-40 lg:hidden">
+        <div className="relative mx-auto mt-8 h-[24rem] w-full max-w-md">
+          <div className="absolute left-1/2 top-[42%] z-10 grid h-20 w-20 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full bg-white">
+            <p className="text-[18px] font-medium text-[#0b1220]">Energon</p>
+          </div>
           {services.map((service) => {
-            const selected = active === service.key;
+            const selected = (active ?? shown) === service.key;
+            const place = MOBILE_PLACE[service.key];
             return (
               <button
                 key={service.key}
                 type="button"
-                ref={(node) => {
-                  nodeRefs.current[service.key] = node;
-                }}
-                className={`absolute z-30 max-w-[16.5rem] rounded-full px-4 py-3 text-left text-[16px] leading-snug transition-[box-shadow,background-color,color] duration-300 ${
-                  selected
-                    ? "bg-[linear-gradient(135deg,#22d3ee,#2563eb_55%,#7c3aed)] text-white shadow-[0_0_28px_rgba(34,211,238,0.35)]"
-                    : "bg-[#121a2e] text-[#e8edf5] shadow-[inset_0_0_0_1px_rgba(232,237,245,0.28)]"
-                }`}
-                style={{ left: `${service.x}%`, top: `${service.y}%` }}
-                onMouseEnter={() => open(service.key)}
-                onFocus={() => open(service.key)}
+                data-mobile-service={service.key}
                 onClick={() => {
-                  if (window.matchMedia("(min-width: 1024px)").matches) {
+                  if ((active ?? shown) === service.key) {
                     window.location.href = SERVICE_HREF[service.key];
                     return;
                   }
-                  if (active !== service.key) {
-                    open(service.key);
-                    return;
-                  }
-                  window.location.href = SERVICE_HREF[service.key];
+                  open(service.key);
                 }}
+                className={`absolute z-20 max-w-[9.5rem] -translate-x-1/2 -translate-y-1/2 rounded-full px-3 py-2.5 text-left text-[13px] leading-snug ${
+                  selected ? "bg-[linear-gradient(135deg,#22d3ee,#2563eb_55%,#7c3aed)] text-white" : "bg-[#121a2e] text-[#e8edf5]"
+                }`}
+                style={{ left: `${place.x}%`, top: `${place.y}%` }}
                 aria-pressed={selected}
               >
                 {service.title}
               </button>
             );
           })}
-
-          <a
-            ref={previewRef}
-            href={current ? SERVICE_HREF[current.key] : "#ecossistema"}
-            className="absolute z-40 max-h-[calc(100%-1.5rem)] overflow-hidden rounded-2xl bg-white p-4 text-[#0b1220] shadow-[0_24px_48px_-24px_rgba(0,0,0,0.45)]"
-            style={{
-              left: preview.left,
-              top: preview.top,
-              width: preview.width,
-              transformOrigin: preview.origin,
-              opacity: preview.open && current ? 1 : 0,
-              visibility: preview.open && current ? "visible" : "hidden",
-              transform: preview.open && current ? "scale(1)" : "scale(0.96)",
-              pointerEvents: preview.open && current ? "auto" : "none",
-              transition: reduce ? "none" : "opacity 0.16s linear",
-            }}
-            onMouseEnter={() => {
-              if (shown) open(shown);
-            }}
-            aria-hidden={!preview.open}
-          >
-            {current ? (
-              <span key={current.key} className="block">
-                <span className="relative block aspect-[4/3] overflow-hidden rounded-xl bg-[#eef3fa]">
-                  {services.map((service) => (
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img
-                      key={service.key}
-                      src={service.shot.desktop}
-                      alt={service.key === current.key ? current.title : ""}
-                      className="absolute inset-0 h-full w-full object-cover object-center"
-                      style={{ opacity: service.key === current.key ? 1 : 0 }}
-                    />
-                  ))}
+        </div>
+        {current ? (
+          <a href={SERVICE_HREF[current.key]} className="mt-4 block rounded-[18px] bg-white p-4 text-[#0b1220]">
+            <span className="relative mb-3 block aspect-[4/3] overflow-hidden rounded-xl bg-[#eef3fa]">
+              {services.map((service) => (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img
+                  key={service.key}
+                  src={service.shot.desktop}
+                  alt={service.key === current.key ? current.title : ""}
+                  className="absolute inset-0 h-full w-full object-cover object-center"
+                  style={{ opacity: service.key === current.key ? 1 : 0 }}
+                />
+              ))}
+            </span>
+            <span className="block text-[20px] font-medium">{current.title}</span>
+            <span className="mt-1 block text-[15px] font-light leading-[1.5] text-[#3a4a63]">{current.description}</span>
+            <span className="mt-2 flex flex-wrap gap-1.5">
+              {current.chips.map((chip) => (
+                <span key={chip} className="rounded-full bg-[#eef3fa] px-2.5 py-1 text-[12px] text-[#0b1220]">
+                  {chip}
                 </span>
-                <span className="block px-1 pb-1 pt-3">
-                  <span className="block text-[24px] font-medium leading-tight">{current.title}</span>
-                  <span className="mt-1 block text-[15px] font-light leading-[1.45] text-[#3a4a63]">{current.description}</span>
-                  <span className="mt-3 flex flex-wrap gap-1.5">
-                    {current.chips.map((chip) => (
-                      <span key={chip} className="rounded-full bg-[#eef3fa] px-2.5 py-1 text-[12px] text-[#0b1220]">
-                        {chip}
-                      </span>
-                    ))}
-                  </span>
-                  <span className="mt-2 block text-[13px] text-[#2563eb]">{t("house.signature")}</span>
-                </span>
-              </span>
-            ) : null}
+              ))}
+            </span>
+            <span className="mt-2 block text-[13px] text-[#2563eb]">{t("house.signature")}</span>
+            <span className="mt-4 inline-flex h-11 items-center rounded-full bg-[#2563eb] px-4 text-[15px] text-white">{t("house.open")}</span>
           </a>
-        </div>
-
-        <div className="container relative z-10 max-w-[1440px] pb-40 lg:hidden">
-        <div ref={mobileListRef} className="mt-10 grid gap-3">
-          <div className="relative mx-auto mb-4 grid h-24 w-24 place-items-center rounded-full bg-white">
-            <p className="text-[22px] font-medium text-[#0b1220]">Energon</p>
-          </div>
-          {services.map((service) => {
-            const selected = active === service.key;
-            return (
-              <div key={service.key} className="grid gap-3">
-                <button
-                  type="button"
-                  data-mobile-service={service.key}
-                  onClick={() => {
-                    if (window.matchMedia("(min-width: 1024px)").matches) {
-                      window.location.href = SERVICE_HREF[service.key];
-                      return;
-                    }
-                    open(service.key);
-                  }}
-                  className={`rounded-[18px] px-4 py-4 text-left ${
-                    selected ? "bg-[linear-gradient(135deg,#22d3ee,#2563eb_55%,#7c3aed)] text-white" : "bg-[#121a2e] text-[#e8edf5]"
-                  }`}
-                  aria-pressed={selected}
-                >
-                  <span className="block text-[20px] font-medium">{service.title}</span>
-                </button>
-                {selected ? (
-                  <a ref={mobilePreviewRef} href={SERVICE_HREF[service.key]} className="rounded-[18px] bg-white p-4 text-[#0b1220]">
-                    <span className="relative mb-3 block aspect-[4/3] overflow-hidden rounded-xl bg-[#eef3fa]">
-                      {/* eslint-disable-next-line @next/next/no-img-element */}
-                      <img src={service.shot.desktop} alt={service.title} className="h-full w-full object-cover object-center" />
-                    </span>
-                    <span className="block text-[20px] font-medium">{service.title}</span>
-                    <span className="mt-1 block text-[15px] font-light leading-[1.5] text-[#3a4a63]">{service.description}</span>
-                    <span className="mt-2 flex flex-wrap gap-1.5">
-                      {service.chips.map((chip) => (
-                        <span key={chip} className="rounded-full bg-[#eef3fa] px-2.5 py-1 text-[12px] text-[#0b1220]">
-                          {chip}
-                        </span>
-                      ))}
-                    </span>
-                    <span className="mt-2 block text-[13px] text-[#2563eb]">{t("house.signature")}</span>
-                    <span className="mt-4 inline-flex h-11 items-center rounded-full bg-[#2563eb] px-4 text-[15px] text-white">
-                      {t("house.open")}
-                    </span>
-                  </a>
-                ) : null}
-              </div>
-            );
-          })}
-        </div>
-        </div>
+        ) : (
+          <p className="mt-4 text-center text-[15px] font-light text-[#c5d2e6]">{t("cluster.hintMobile")}</p>
+        )}
+      </div>
     </section>
   );
 }
