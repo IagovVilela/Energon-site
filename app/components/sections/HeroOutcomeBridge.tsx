@@ -31,15 +31,7 @@ export function HeroOutcomeBridge() {
         next = index;
       }
     });
-    setActive((current) => {
-      if (next === current) return current;
-      const currentNode = nodes[current];
-      if (!currentNode) return next;
-      const box = currentNode.getBoundingClientRect();
-      const currentDistance = Math.abs((box.top + box.bottom) / 2 - line);
-      if (currentDistance < best + 48) return current;
-      return next;
-    });
+    setActive((current) => (current === next ? current : next));
   });
 
   return (
@@ -62,7 +54,7 @@ export function HeroOutcomeBridge() {
               ref={(node) => {
                 itemRefs.current[index] = node;
               }}
-              className={`grid grid-cols-1 items-start gap-3 overflow-hidden rounded-2xl px-4 py-4 transition-colors duration-500 lg:grid-cols-3 lg:gap-8 lg:px-7 lg:py-6 ${
+              className={`grid grid-cols-1 items-start gap-3 overflow-hidden rounded-2xl px-4 py-4 lg:grid-cols-3 lg:gap-8 lg:px-7 lg:py-6 ${
                 selected ? "bg-[#e3edfb]" : "bg-white"
               }`}
             >
@@ -70,10 +62,10 @@ export function HeroOutcomeBridge() {
                 <span className="mt-2 h-2 w-2 shrink-0 rounded-full bg-[#2563eb]" aria-hidden />
                 <span className="min-w-0 break-words">{t(`bridge.pain${pair.pain}`)}</span>
               </p>
-              <h3 className={`min-w-0 overflow-hidden break-words font-display text-[28px] leading-[1.15] transition-colors duration-500 lg:text-[34px] ${selected ? "text-[#0b1220]" : "text-[#3a4a63]"}`}>
+              <h3 className={`min-w-0 overflow-hidden break-words font-display text-[28px] leading-[1.15] lg:text-[34px] ${selected ? "text-[#0b1220]" : "text-[#3a4a63]"}`}>
                 {t(`bridge.outcome${pair.outcome}.title`)}
               </h3>
-              <p className={`min-w-0 overflow-hidden break-words rounded-xl px-3 py-2 text-[16px] font-light leading-[1.5] transition-colors duration-500 ${selected ? "bg-[#d6f3fb] text-[#243044]" : "text-[#3a4a63]"}`}>
+              <p className={`min-w-0 overflow-hidden break-words rounded-xl px-3 py-2 text-[16px] font-light leading-[1.5] ${selected ? "bg-[#d6f3fb] text-[#243044]" : "text-[#3a4a63]"}`}>
                 {t(`bridge.outcome${pair.outcome}.desc`)}
               </p>
             </article>

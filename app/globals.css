@@ -451,11 +451,14 @@ html {
   z-index: 1;
   width: 100vw;
   margin-left: calc(50% - 50vw);
-  margin-top: 26.5rem;
-  margin-bottom: 7.5rem;
+  margin-top: 2.75rem;
+  margin-bottom: 4.5rem;
   overflow: hidden;
   padding-top: 0.85rem;
   padding-bottom: 1.35rem;
+  padding-left: 1.25rem;
+  padding-right: 1.25rem;
+  scroll-padding-inline: 1.25rem;
   cursor: grab;
   touch-action: pan-y;
   user-select: none;
@@ -484,7 +487,7 @@ html[data-home-restored] .portfolio-viewport.is-manual {
 }
 
 .portfolio-track {
-  will-change: transform;
+  will-change: auto;
 }
 
 .portfolio-card {
@@ -659,6 +662,11 @@ html[data-home-restored] .portfolio-viewport.is-manual {
 .theme-agency .eco-ripple {
   background: radial-gradient(circle, rgb(34 211 238 / 0.32), transparent 68%);
   animation: eco-ripple 2.8s cubic-bezier(0.16, 1, 0.3, 1) infinite;
+  animation-play-state: paused;
+}
+
+.theme-agency .services-stage.is-live .eco-ripple {
+  animation-play-state: running;
 }
 
 @keyframes eco-ripple {
@@ -680,16 +688,21 @@ html[data-home-restored] .portfolio-viewport.is-manual {
 }
 
 .theme-agency .footer-mark-mask {
-  overflow: hidden;
+  overflow: visible;
 }
 
 .theme-agency .about-curve-dot {
   animation: about-dot 7s var(--ease-out-expo) infinite alternate;
+  animation-play-state: paused;
+}
+
+.theme-agency .about-stage.is-live .about-curve-dot {
+  animation-play-state: running;
 }
 
 @keyframes about-dot {
-  from { top: 12%; }
-  to { top: 78%; }
+  from { transform: translateY(0); }
+  to { transform: translateY(66%); }
 }
 
 html:has(.theme-agency) {
@@ -811,7 +824,6 @@ html:has(#energon-guide-boot) .guide-fallback {
 .guide-node.is-lit {
   fill: url(#guide-node-fill);
   stroke: #22d3ee;
-  filter: drop-shadow(0 0 7px rgba(34, 211, 238, 0.75));
 }
 
 .guide-node.is-pulse {
@@ -934,12 +946,12 @@ html[data-motion="ready"] .theme-agency .rise.is-in .rise-line {
 .nav-glass {
   position: relative;
   border-radius: 999px;
-  background: rgba(255, 255, 255, 0.58);
-  backdrop-filter: blur(20px) saturate(160%);
-  -webkit-backdrop-filter: blur(20px) saturate(160%);
-  border: 1px solid rgba(255, 255, 255, 0.72);
+  background: rgba(255, 255, 255, 0.42);
+  backdrop-filter: blur(28px) saturate(180%);
+  -webkit-backdrop-filter: blur(28px) saturate(180%);
+  border: 1px solid rgba(255, 255, 255, 0.55);
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.8),
+    inset 0 1px 0 rgba(255, 255, 255, 0.7),
     0 16px 40px rgba(11, 18, 32, 0.12);
   transition:
     border-radius 0.45s var(--ease-out-expo, cubic-bezier(0.16, 1, 0.3, 1)),
@@ -989,9 +1001,12 @@ html[data-motion="ready"] .theme-agency .rise.is-in .rise-line {
 }
 
 .nav-glass.is-dark {
-  background: rgba(255, 255, 255, 0.58);
-  border-color: rgba(255, 255, 255, 0.72);
-  color: #0b1220;
+  background: rgba(11, 18, 32, 0.34);
+  border-color: rgba(232, 237, 245, 0.28);
+  color: #f5f8fc;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.18),
+    0 16px 40px rgba(11, 18, 32, 0.28);
 }
 
 .nav-link {
@@ -1005,12 +1020,12 @@ html[data-motion="ready"] .theme-agency .rise.is-in .rise-line {
 }
 
 .nav-glass.is-dark .nav-link {
-  color: #0b1220;
+  color: #f5f8fc;
 }
 
 .nav-glass.is-dark .nav-link:hover,
 .nav-glass.is-dark .nav-link:focus-visible {
-  background: rgba(255, 255, 255, 0.82);
+  background: rgba(255, 255, 255, 0.14);
 }
 
 .nav-cta {
@@ -1035,6 +1050,11 @@ html[data-motion="ready"] .orbit-chip.is-in {
 
 .orbit-float {
   animation: orbit-float 5.4s ease-in-out infinite;
+  animation-play-state: paused;
+}
+
+.orbit-stage.is-live .orbit-float {
+  animation-play-state: running;
 }
 
 .cluster-node {
@@ -1053,6 +1073,11 @@ html[data-motion="ready"] .cluster-node.is-in {
 
 .cluster-float {
   animation: cluster-float 4.8s ease-in-out infinite;
+  animation-play-state: paused;
+}
+
+.cluster-stage.is-live .cluster-float {
+  animation-play-state: running;
 }
 
 @keyframes orbit-float {
@@ -1067,6 +1092,11 @@ html[data-motion="ready"] .cluster-node.is-in {
 
 .orbit-spin {
   animation: orbit-spin 78s linear infinite;
+  animation-play-state: paused;
+}
+
+.orbit-stage.is-live .orbit-spin {
+  animation-play-state: running;
 }
 
 .orbit-item {
@@ -1078,6 +1108,11 @@ html[data-motion="ready"] .cluster-node.is-in {
   height: 100%;
   width: 100%;
   animation: orbit-counter 78s linear infinite;
+  animation-play-state: paused;
+}
+
+.orbit-stage.is-live .orbit-counter {
+  animation-play-state: running;
 }
 
 @keyframes orbit-spin {
@@ -1090,13 +1125,36 @@ html[data-motion="ready"] .cluster-node.is-in {
 }
 
 .dock-halo {
+  border: 2px solid rgba(34, 211, 238, 0.55);
   animation: dock-halo 2.4s ease-out infinite;
+  animation-play-state: paused;
+}
+
+.contact-rail.is-live .dock-halo {
+  animation-play-state: running;
 }
 
 @keyframes dock-halo {
-  0% { box-shadow: 0 0 0 0 rgba(34, 211, 238, 0.55); }
-  70% { box-shadow: 0 0 0 12px rgba(34, 211, 238, 0); }
-  100% { box-shadow: 0 0 0 0 rgba(34, 211, 238, 0); }
+  0% { transform: scale(1); opacity: 0.7; }
+  70% { transform: scale(1.45); opacity: 0; }
+  100% { transform: scale(1); opacity: 0; }
+}
+
+@media (max-width: 1023px) {
+  .nav-glass {
+    backdrop-filter: blur(10px) saturate(140%);
+    -webkit-backdrop-filter: blur(10px) saturate(140%);
+  }
+
+  .nav-glass.nav-screen,
+  .nav-scrim {
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
+
+  .nav-glass.nav-screen {
+    background: rgba(255, 255, 255, 0.94);
+  }
 }
 
 @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
@@ -1152,6 +1210,11 @@ html[data-motion="ready"] .cluster-node.is-in {
 
 .theme-agency .mark-float {
   animation: mark-float 6.5s ease-in-out infinite;
+  animation-play-state: paused;
+}
+
+.theme-agency .hero-sides.is-live .mark-float {
+  animation-play-state: running;
 }
 
 @media (prefers-reduced-motion: reduce) {

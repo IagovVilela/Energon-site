@@ -69,12 +69,13 @@ export const SERVICE_LOGOS = {
   learn: "/images/energon/logos/aprenda-aqui.png",
   enterprise: "/images/energon/logos/logo-aprenda-enterprise.svg",
   gringo: "/images/energon/logos/logo-gringotell.png",
+  custom: "/images/energon/logos/logo-energon-badge.png",
 } as const;
 
 export const ORBIT_LOGOS = {
   barber: "/images/energon/logos/logo-barbernegon.png",
   pages: "/images/energon/logos/logo-enerpages.png",
-  clinic: "/images/energon/logos/logo-gestor-consulta.png",
+  clinic: "/images/energon/logos/gestor.png",
   learn: "/images/energon/logos/logo-aprendaaqui.png",
   portfolio: "/images/energon/logos/logo-portfolio.png",
   treino: "/images/energon/logos/logo-personal-trainer.png",

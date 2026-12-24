@@ -40,11 +40,9 @@ export function FaqSection() {
                   <ChevronDown className={`h-5 w-5 transition-transform duration-[450ms] ${pressed ? "rotate-180" : ""}`} strokeWidth={1.6} />
                 </span>
               </button>
-              <div className={`grid transition-[grid-template-rows] duration-[450ms] ease-[cubic-bezier(0.22,1,0.36,1)] ${expanded ? "grid-rows-[1fr]" : "grid-rows-[0fr]"}`}>
-                <div className="min-h-0 overflow-hidden">
-                  <p className={`pb-4 text-[16px] font-light leading-[1.5] text-[var(--copy)] transition-opacity duration-200 ${expanded ? "opacity-100" : "opacity-0"}`}>{t(`faq.a${key}`)}</p>
-                </div>
-              </div>
+              {expanded ? (
+                <p className="pb-4 text-[16px] font-light leading-[1.5] text-[var(--copy)]">{t(`faq.a${key}`)}</p>
+              ) : null}
             </div>
           );
         })}

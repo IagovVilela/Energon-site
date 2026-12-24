@@ -3,17 +3,17 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useReducedMotion } from "framer-motion";
 import { useLanguage } from "@/app/contexts/LanguageContext";
-import { HOUSE_SHOTS } from "@/lib/energon-shots";
+import { HOUSE_SHOTS, SERVICE_LOGOS } from "@/lib/energon-shots";
 import { HOUSE_SERVICES, SERVICE_HREF } from "@/lib/environments";
 
 const NODE_PLACE = {
-  barber: { x: 12, y: 20 },
-  clinic: { x: 50, y: 7 },
-  pages: { x: 10, y: 48 },
-  learn: { x: 88, y: 20 },
-  enterprise: { x: 12, y: 78 },
-  gringo: { x: 89, y: 60 },
-  custom: { x: 50, y: 94 },
+  barber: { x: 14, y: 22 },
+  clinic: { x: 50, y: 12 },
+  pages: { x: 12, y: 48 },
+  learn: { x: 86, y: 22 },
+  enterprise: { x: 14, y: 74 },
+  gringo: { x: 86, y: 62 },
+  custom: { x: 50, y: 88 },
 } as const;
 
 const MOBILE_PLACE = {
@@ -35,7 +35,7 @@ type NodeKey = (typeof NODES)[number]["key"];
 
 const PREVIEW_W = 372;
 const PREVIEW_MIN_W = 312;
-const PREVIEW_H = 468;
+const PREVIEW_H = 392;
 const GAP = 14;
 const PAD = 16;
 
@@ -66,6 +66,7 @@ export function ServicesSection() {
   const [active, setActive] = useState<NodeKey | null>(null);
   const [shown, setShown] = useState<NodeKey | null>(null);
   const [glide, setGlide] = useState(false);
+  const [live, setLive] = useState(false);
   const [preview, setPreview] = useState({
     left: 0,
     top: 0,
@@ -419,6 +420,17 @@ export function ServicesSection() {
   }, []);
 
   useEffect(() => {
+    const node = document.getElementById("ecossistema");
+    if (!node) return;
+    const observer = new IntersectionObserver(
+      ([entry]) => setLive(Boolean(entry?.isIntersecting)),
+      { rootMargin: "80px" }
+    );
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, []);
+
+  useEffect(() => {
     const onPointer = (event: PointerEvent) => {
       const target = event.target as Node;
       const desktop = window.matchMedia("(min-width: 1024px)").matches;
@@ -449,7 +461,7 @@ export function ServicesSection() {
   };
 
   return (
-    <section id="ecossistema" aria-labelledby="ecossistema-heading" className="services-stage relative scroll-mt-28 overflow-x-clip py-12 text-[#e8edf5] md:py-16 lg:pr-24">
+    <section id="ecossistema" aria-labelledby="ecossistema-heading" className={`services-stage relative scroll-mt-32 overflow-visible py-16 text-[#e8edf5] md:py-20 lg:pr-24 ${live ? "is-live" : ""}`}>
       <div className="container relative z-10 max-w-[1440px]">
         <div className="grid items-end gap-6 lg:grid-cols-12">
           <h2 id="ecossistema-heading" className="max-w-[12ch] font-display text-[clamp(2.6rem,5vw,4.6rem)] font-medium leading-[0.95] tracking-[-0.03em] text-[#e8edf5] lg:col-span-7">
@@ -461,7 +473,7 @@ export function ServicesSection() {
 
       <div
         ref={stageRef}
-        className="relative z-10 mt-6 hidden h-[68rem] w-full lg:block"
+        className="relative z-10 mt-8 hidden h-[46rem] w-full lg:block"
         onMouseLeave={close}
       >
         <svg className="absolute inset-0 h-full w-full" viewBox={`0 0 ${links.width} ${links.height}`} fill="none" aria-hidden>
@@ -497,7 +509,7 @@ export function ServicesSection() {
               ref={(node) => {
                 nodeRefs.current[service.key] = node;
               }}
-              className={`absolute z-30 max-w-[16.5rem] -translate-x-1/2 -translate-y-1/2 rounded-full px-4 py-3 text-left text-[16px] leading-snug transition-[box-shadow,background-color,color] duration-300 ${
+              className={`absolute z-30 flex max-w-[17.5rem] -translate-x-1/2 -translate-y-1/2 items-center gap-2 rounded-full px-3 py-2 text-left text-[15px] leading-snug transition-[box-shadow,background-color,color] duration-300 ${
                 selected
                   ? "bg-[linear-gradient(135deg,#22d3ee,#2563eb_55%,#7c3aed)] text-white shadow-[0_0_28px_rgba(34,211,238,0.35)]"
                   : "bg-[#121a2e] text-[#e8edf5] shadow-[inset_0_0_0_1px_rgba(232,237,245,0.28)]"
@@ -510,6 +522,10 @@ export function ServicesSection() {
               }}
               aria-pressed={selected}
             >
+              <span className="relative grid h-8 w-8 shrink-0 place-items-center overflow-hidden rounded-full bg-white">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={SERVICE_LOGOS[service.key]} alt="" className="h-full w-full object-contain p-0.5" />
+              </span>
               {service.title}
             </button>
           );
@@ -585,12 +601,16 @@ export function ServicesSection() {
                   }
                   open(service.key);
                 }}
-                className={`absolute z-20 max-w-[9.5rem] -translate-x-1/2 -translate-y-1/2 rounded-full px-3 py-2.5 text-left text-[13px] leading-snug ${
+                className={`absolute z-20 flex max-w-[10.5rem] -translate-x-1/2 -translate-y-1/2 items-center gap-1.5 rounded-full px-2.5 py-2 text-left text-[12px] leading-snug ${
                   selected ? "bg-[linear-gradient(135deg,#22d3ee,#2563eb_55%,#7c3aed)] text-white" : "bg-[#121a2e] text-[#e8edf5]"
                 }`}
                 style={{ left: `${place.x}%`, top: `${place.y}%` }}
                 aria-pressed={selected}
               >
+                <span className="relative grid h-6 w-6 shrink-0 place-items-center overflow-hidden rounded-full bg-white">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src={SERVICE_LOGOS[service.key]} alt="" className="h-full w-full object-contain p-0.5" />
+                </span>
                 {service.title}
               </button>
             );

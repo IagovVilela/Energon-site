@@ -3,7 +3,6 @@
 import { useEffect, useRef, useState } from "react";
 import { useReducedMotion } from "framer-motion";
 import { useScrollClock } from "@/app/hooks/useScrollClock";
-import Link from "next/link";
 import { Github, Linkedin, Instagram } from "lucide-react";
 import { useLanguage } from "@/app/contexts/LanguageContext";
 import { siteConfig } from "@/app/config/site";
@@ -23,8 +22,10 @@ export function SiteFooter({ config }: SiteFooterProps) {
   const { t } = useLanguage();
   const year = new Date().getFullYear();
   const markRef = useRef<HTMLDivElement>(null);
+  const arcRef = useRef<HTMLDivElement>(null);
+  const wordRef = useRef<HTMLParagraphElement>(null);
+  const riseRef = useRef(1);
   const reduce = useReducedMotion();
-  const [rise, setRise] = useState(1);
 
   const email = config?.email || siteConfig.personal.email;
 
@@ -35,19 +36,28 @@ export function SiteFooter({ config }: SiteFooterProps) {
   ].filter((s) => s.href);
 
   useEffect(() => {
-    if (!reduce) setRise(0);
+    if (reduce) return;
+    riseRef.current = 0;
+    if (arcRef.current) {
+      arcRef.current.style.transform = "translateY(78%)";
+      arcRef.current.style.opacity = "0.2";
+    }
+    if (wordRef.current) wordRef.current.style.transform = "translateY(108%)";
   }, [reduce]);
 
   useScrollClock(() => {
-    if (reduce) {
-      setRise(1);
-      return;
-    }
     const mark = markRef.current;
     if (!mark) return;
     const rect = mark.getBoundingClientRect();
-    const next = Math.min(1, Math.max(0, (window.innerHeight - rect.top) / Math.max(1, rect.height)));
-    setRise((current) => (Math.abs(current - next) < 0.002 ? current : next));
+    if (rect.bottom < 0 || rect.top > window.innerHeight) return;
+    const next = reduce ? 1 : Math.min(1, Math.max(0, (window.innerHeight - rect.top) / Math.max(1, rect.height)));
+    if (Math.abs(riseRef.current - next) < 0.002) return;
+    riseRef.current = next;
+    if (arcRef.current) {
+      arcRef.current.style.transform = `translateY(${(1 - next) * 78}%)`;
+      arcRef.current.style.opacity = String(0.2 + next * 0.8);
+    }
+    if (wordRef.current) wordRef.current.style.transform = `translateY(${(1 - next) * 108}%)`;
   });
 
   return (
@@ -123,25 +133,24 @@ export function SiteFooter({ config }: SiteFooterProps) {
             <a href="#conteudo" className="inline-flex min-h-11 items-center rounded-full bg-white px-4 py-2 text-[var(--ink)]">
               {t("footer.top")}
             </a>
-            <Link href="/admin/login" className="inline-flex min-h-11 items-center hover:text-white">
-              {t("footer.admin")}
-            </Link>
           </div>
         </div>
       </div>
 
-      <div ref={markRef} className="footer-mark-mask relative z-10 mb-0 flex h-[clamp(7.5rem,16vw,11.5rem)] items-end overflow-hidden px-4">
+      <div ref={markRef} className="footer-mark-mask relative z-10 mb-0 flex h-[clamp(8.5rem,18vw,13.5rem)] items-end overflow-visible px-4 pb-3">
         <div
+          ref={arcRef}
           className="footer-arc pointer-events-none absolute inset-x-[-10%] bottom-[-28%] h-[150%]"
           style={{
-            transform: `translateY(${(1 - rise) * 78}%)`,
-            opacity: 0.2 + rise * 0.8,
+            transform: "translateY(0%)",
+            opacity: 1,
           }}
           aria-hidden
         />
         <p
-          className="footer-wordmark relative z-10 w-full text-center font-display text-[clamp(3.6rem,18vw,14.5rem)] font-medium leading-[0.82] tracking-tight lg:text-[clamp(8.4rem,21vw,14.5rem)]"
-          style={{ transform: `translateY(${(1 - rise) * 108}%)` }}
+          ref={wordRef}
+          className="footer-wordmark relative z-10 w-full text-center font-display text-[clamp(3.6rem,18vw,14.5rem)] font-medium leading-none tracking-tight lg:text-[clamp(8.4rem,21vw,14.5rem)]"
+          style={{ transform: "translateY(0%)" }}
         >
           energon
         </p>

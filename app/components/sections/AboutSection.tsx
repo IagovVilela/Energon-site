@@ -21,10 +21,8 @@ export function AboutSection({ config }: { config?: AboutConfig | null }) {
   const whatYouGet = [
     t("about.whatYouGet.item1"),
     t("about.whatYouGet.item2"),
-    t("about.whatYouGet.item3"),
     t("about.whatYouGet.item4"),
     t("about.whatYouGet.item5"),
-    t("about.whatYouGet.item6"),
   ];
 
   return (

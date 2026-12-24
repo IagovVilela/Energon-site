@@ -122,9 +122,7 @@ function BrandScrollCompanion({
     const scale = 0.42 + progress * 0.58;
 
     node.style.display = "block";
-    node.style.left = `${x}px`;
-    node.style.top = `${y}px`;
-    node.style.transform = `translate(-50%, -50%) scale(${scale})`;
+    node.style.transform = `translate3d(${x}px, ${y}px, 0) translate(-50%, -50%) scale(${scale})`;
     node.style.opacity = "1";
     node.style.zIndex = "55";
   }, [ctx, prefersReducedMotion, setJourneying, setLanded]);

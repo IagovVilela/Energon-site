@@ -1,8 +1,7 @@
 "use client";
 
-import { ReactNode, useRef, useState } from "react";
+import { ReactNode, useEffect, useRef, useState } from "react";
 import { cn } from "@/lib/utils";
-import { useScrollClock } from "@/app/hooks/useScrollClock";
 
 export function Rise({
   children,
@@ -16,14 +15,25 @@ export function Rise({
   const ref = useRef<HTMLDivElement>(null);
   const [shown, setShown] = useState(false);
 
-  useScrollClock(() => {
+  useEffect(() => {
     const node = ref.current;
-    if (!node || shown) return;
+    if (!node) return;
     const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    if (reduce || node.getBoundingClientRect().top <= window.innerHeight * 0.72) {
+    if (reduce) {
       setShown(true);
+      return;
     }
-  });
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        if (!entry?.isIntersecting) return;
+        setShown(true);
+        observer.disconnect();
+      },
+      { rootMargin: "0px 0px -28% 0px", threshold: 0.01 }
+    );
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, []);
 
   return (
     <div

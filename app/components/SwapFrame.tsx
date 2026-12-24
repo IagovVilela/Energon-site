@@ -28,12 +28,9 @@ export function SwapFrame({
       setVisible(true);
       return;
     }
-    setVisible(false);
-    const timer = window.setTimeout(() => {
-      setShown(activeKey);
-      setVisible(true);
-    }, 180);
-    return () => window.clearTimeout(timer);
+    setShown(activeKey);
+    setVisible(true);
+    return undefined;
   }, [activeKey, shown, reduce]);
 
   const item = items.find((entry) => entry.key === shown) ?? items[0];

@@ -100,6 +100,26 @@ function textInkBox(element: HTMLElement) {
   return { left, right, top, bottom };
 }
 
+function textInkLines(element: HTMLElement) {
+  const base = ancestorTransformed(element) ? visualBox(element) : layoutBox(element);
+  if (!element.matches("h1, h2, h3, p, li, label, blockquote, .editorial-label")) return [];
+  const style = getComputedStyle(element);
+  if (style.backgroundImage !== "none" || !transparentFill(style)) return [];
+  const range = document.createRange();
+  range.selectNodeContents(element);
+  const rects = Array.from(range.getClientRects()).filter((rect) => rect.width > 1 && rect.height > 1);
+  const lines: Obstacle[] = [];
+  for (const rect of rects) {
+    const left = Math.max(base.left, rect.left);
+    const right = Math.min(base.right, rect.right);
+    const top = Math.max(base.top, rect.top + window.scrollY - 1);
+    const bottom = Math.min(base.bottom, rect.bottom + window.scrollY + 1);
+    if (right - left < 2 || bottom - top < 2) continue;
+    lines.push({ left, right, top, bottom });
+  }
+  return lines;
+}
+
 function withUnstuckSticky<T>(read: () => T): T {
   const sticky = Array.from(document.querySelectorAll<HTMLElement>(".sticky"));
   if (sticky.length === 0) return read();
@@ -221,6 +241,8 @@ function collectObstacles() {
       if (style.visibility === "hidden" || style.display === "none") return;
       const portfolioCard = target instanceof HTMLElement && Boolean(target.closest(".portfolio-card"));
       if (target.getAttribute("aria-hidden") === "true" && !portfolioCard) return;
+      if (target.matches(".cluster-stage, .orbit-stage")) return;
+      if (target.closest(".cluster-node, .orbit-chip")) return;
       if (portfolioCard && target instanceof HTMLElement) {
         const visual = visualBox(target.closest(".portfolio-card") as HTMLElement);
         const viewWidth = document.documentElement.clientWidth;
@@ -241,6 +263,18 @@ function collectObstacles() {
       if (!text && !media && style.backgroundImage === "none") return;
       seen.add(target);
       const solid = target.matches("img, button, a, figure, article, picture, video, canvas, input, textarea");
+      if (!solid && target instanceof HTMLElement) {
+        const lines = textInkLines(target);
+        if (lines.length > 0) {
+          const viewport = document.documentElement.clientWidth;
+          const stickyShell = node.classList.contains("sticky") || target.classList.contains("sticky");
+          for (const line of lines) {
+            if (stickyShell && line.right - line.left >= viewport - 2) continue;
+            boxes.push(line);
+          }
+          return;
+        }
+      }
       const box = target instanceof HTMLElement
         ? (solid ? visualBox(target) : obstacleBox(target))
         : clipRect(target, false);
@@ -284,10 +318,17 @@ function collectObstacles() {
       bottom: Math.max(box.bottom, parentBottom),
     });
   });
-  try {
-    const probe = boxes.filter((box) => (box.top < 11940 && box.bottom > 11640) || (box.top < 17640 && box.bottom > 17380));
-    sessionStorage.setItem("energon-guide-probe", JSON.stringify({ width: document.documentElement.clientWidth, scrollY: window.scrollY, count: boxes.length, probe: probe.slice(0, 18) }));
-  } catch {}
+  document.querySelectorAll<HTMLElement>(".cluster-node, .orbit-chip").forEach((node) => {
+    const visual = visualBox(node);
+    if (visual.right - visual.left < 8 || visual.bottom - visual.top < 8) return;
+    if (visual.right < -40 || visual.left > document.documentElement.clientWidth + 40) return;
+    boxes.push({
+      left: visual.left - 8,
+      right: visual.right + 8,
+      top: visual.top - 8,
+      bottom: visual.bottom + 8,
+    });
+  });
   return boxes;
 }
 
@@ -914,9 +955,52 @@ function cubicClear(
   pad: number,
   handle = CROSS_HANDLE
 ) {
-  if (y1 - y0 < 80) return false;
+  if (y1 - y0 < 64) return false;
   if (peakSlope(x0, y0, x1, y1, handle) > MAX_LATERAL_SLOPE) return false;
   return curveHits(x0, y0, x1, y1, index, pad, handle) === 0;
+}
+
+function findReturn(
+  x: number,
+  y: number,
+  rail: number,
+  end: number,
+  index: HitIndex,
+  pad: number,
+  width: number
+) {
+  const minHeight = heightForHandle(rail - x, CROSS_HANDLE, MAX_LATERAL_SLOPE);
+  const step = width < 1024 ? 8 : 16;
+  const handles = width < 1024 ? DODGE_HANDLES : [CROSS_HANDLE];
+  let laneHit: number | null = null;
+  let railBlock = 0;
+  let curveBlock = 0;
+  const horizon = width < 1024 ? 220 : 360;
+  for (let backStart = y + 8; backStart + minHeight < end - 8 && backStart < y + 1100; backStart += step) {
+    if (railHits(x, y, backStart, index, pad) > 0) {
+      laneHit = backStart;
+      break;
+    }
+    for (const handle of handles) {
+      const height = heightForHandle(rail - x, handle, MAX_LATERAL_SLOPE);
+      const extra = width < 1024 ? 96 : 0;
+      for (let rise = height; rise <= height + extra; rise += 8) {
+        const backEnd = backStart + rise;
+        if (backEnd >= end - 8) break;
+        if (peakSlope(x, backStart, rail, backEnd, handle) > MAX_LATERAL_SLOPE) continue;
+        if (railHits(rail, backEnd, Math.min(end - 8, backEnd + horizon), index, pad) > 0) {
+          railBlock += 1;
+          continue;
+        }
+        if (!cubicClear(x, backStart, rail, backEnd, index, pad, handle)) {
+          curveBlock += 1;
+          continue;
+        }
+        return { backStart, backEnd, handle, laneHit, railBlock, curveBlock };
+      }
+    }
+  }
+  return { backStart: null, backEnd: null, handle: CROSS_HANDLE, laneHit, railBlock, curveBlock };
 }
 
 function clearHorizon(x: number, y: number, limit: number, index: HitIndex, pad: number) {
@@ -1131,23 +1215,30 @@ function buildPath(width: number, spans: Span[], start: number, end: number, obs
       return true;
     }
     const rails = [gutterX(x < width / 2 ? "left" : "right", width, contactLeft), gutterX(x < width / 2 ? "right" : "left", width, contactLeft)];
-    const horizon = width < 1024 ? 280 : 360;
+    const notes: unknown[] = [];
     for (const rail of rails) {
       const backHeight = heightForHandle(rail - x, CROSS_HANDLE, MAX_LATERAL_SLOPE);
-      const step = width < 1024 ? 12 : 20;
-      for (let backStart = y + 8; backStart + backHeight < end - 8 && backStart < y + 1100; backStart += step) {
-        if (railHits(x, y, backStart, index, curvePad) > 0) break;
-        const backEnd = backStart + backHeight;
-        if (railHits(rail, backEnd, Math.min(end - 8, backEnd + horizon), index, curvePad) > 0) continue;
-        if (!cubicClear(x, backStart, rail, backEnd, index, curvePad)) continue;
-        appendRail(backStart);
-        d += cubicCommand(x, backStart, rail, backEnd, CROSS_HANDLE);
+      const found = findReturn(x, y, rail, end, index, curvePad, width);
+      if (found.backStart != null && found.backEnd != null) {
+        appendRail(found.backStart);
+        d += cubicCommand(x, found.backStart, rail, found.backEnd, found.handle);
         x = rail;
-        y = backEnd;
+        y = found.backEnd;
         side = rail < width / 2 ? "left" : "right";
         return true;
       }
+      notes.push({
+        rail,
+        backHeight,
+        laneHit: found.laneHit,
+        railBlock: found.railBlock,
+        curveBlock: found.curveBlock,
+        railHit: firstRailHit(rail, y, Math.min(end, y + 1100), index, curvePad),
+      });
     }
+    try {
+      sessionStorage.setItem("energon-guide-resume", JSON.stringify({ x, y, notes }));
+    } catch {}
     return false;
   };
 
@@ -1157,6 +1248,7 @@ function buildPath(width: number, spans: Span[], start: number, end: number, obs
     const nextX = railFor(nextSide, nextSpan, width, contactLeft, obstacles);
     if (Math.abs(nextX - x) < 8) return false;
     const found = findCrossing(x, nextX, y + 8, end - 8, index, curvePad, width);
+    const landHorizon = width < 1024 ? 980 : 320;
     try {
       if (y < 700) sessionStorage.setItem("energon-guide-first", JSON.stringify({
         scrollY: window.scrollY,
@@ -1164,10 +1256,10 @@ function buildPath(width: number, spans: Span[], start: number, end: number, obs
         nextX,
         y,
         found,
-        land: found ? firstRailHit(nextX, found.y1 + 4, Math.min(end, found.y1 + 320), index, curvePad) : null,
+        land: found ? firstRailHit(nextX, found.y1 + 4, Math.min(end, found.y1 + landHorizon), index, curvePad) : null,
       }));
     } catch {}
-    if (found && firstRailHit(nextX, found.y1 + 4, Math.min(end, found.y1 + 320), index, curvePad) == null) {
+    if (found && firstRailHit(nextX, found.y1 + 4, Math.min(end, found.y1 + landHorizon), index, curvePad) == null) {
       appendRail(found.y0);
       d += cubicCommand(x, found.y0, nextX, found.y1, CROSS_HANDLE);
       x = nextX;
@@ -1177,7 +1269,7 @@ function buildPath(width: number, spans: Span[], start: number, end: number, obs
       return true;
     }
     const smooth = findSmoothCrossing(x, nextX, y + 8, end - 8, index, curvePad, width, freeAt);
-    if (!smooth || firstRailHit(nextX, smooth.y1 + 4, Math.min(end, smooth.y1 + 320), index, curvePad) != null) {
+    if (!smooth || firstRailHit(nextX, smooth.y1 + 4, Math.min(end, smooth.y1 + landHorizon), index, curvePad) != null) {
       try {
         sessionStorage.setItem("energon-guide-cross", JSON.stringify({ miss: true, x, nextX, y }));
       } catch {}
@@ -1205,26 +1297,13 @@ function buildPath(width: number, spans: Span[], start: number, end: number, obs
     while (blockTop > y + 16 && hitsIndexed(x, blockTop - 8, index, curvePad)) blockTop -= 8;
     let clearY = hitY;
     while (clearY < end && hitsIndexed(x, clearY, index, curvePad)) clearY += 12;
-    if (width < 1024) {
-      const nodes = Array.from(document.querySelectorAll<HTMLElement>(".cluster-node"))
-        .map((node) => visualBox(node))
-        .filter((box) => box.right - box.left > 20 && box.bottom - box.top > 20);
-      if (nodes.length >= 3) {
-        const bandTop = Math.min(...nodes.map((node) => node.top));
-        const bandBottom = Math.max(...nodes.map((node) => node.bottom));
-        if (hitY >= bandTop - 28 && hitY <= bandBottom + 28) {
-          blockTop = Math.min(blockTop, bandTop);
-          clearY = Math.max(clearY, bandBottom);
-        }
-      }
-    }
     const blockEnd = blockTop - 4;
     let target: number | null = null;
     let targetScore = -Infinity;
     let chosen: { y0: number; y1: number; handle: number } | null = null;
     const dodgeNotes: unknown[] = [];
     for (let candidate = 8; candidate <= width - 8; candidate += 4) {
-      if (railHits(candidate, blockEnd, clearY + 8, index, curvePad) > 0) continue;
+      if (railHits(candidate, blockEnd, clearY, index, curvePad) > 0) continue;
       const dist = Math.abs(candidate - x);
       if (dist < 8) continue;
       const minRise = Math.max(88, Math.ceil(dist / DODGE_SLOPE));
@@ -1233,9 +1312,10 @@ function buildPath(width: number, spans: Span[], start: number, end: number, obs
         clearFrom -= 8;
       }
       let choice: { y0: number; y1: number; handle: number } | null = null;
-      for (let yArrive = blockEnd; yArrive >= clearFrom; yArrive -= 8) {
+      const arriveLimit = Math.min(clearY - 4, blockEnd + 240);
+      for (let yArrive = arriveLimit; yArrive >= clearFrom; yArrive -= 8) {
         if (yArrive < y + minRise) break;
-        if (railHits(candidate, yArrive, clearY + 8, index, curvePad) > 0) continue;
+        if (railHits(candidate, yArrive, clearY, index, curvePad) > 0) continue;
         for (const handle of DODGE_HANDLES) {
           for (let y0 = Math.max(y + 8, yArrive - 920); y0 <= yArrive - minRise; y0 += 8) {
             if (railHits(x, y, y0, index, curvePad) > 0) break;
@@ -1258,7 +1338,9 @@ function buildPath(width: number, spans: Span[], start: number, end: number, obs
         continue;
       }
       const horizon = clearHorizon(candidate, clearY + 16, Math.min(end, clearY + 1400), index, curvePad);
-      const score = clearance * 80 + horizon * 4 - dist;
+      const score = width < 1024
+        ? clearance * 24 + horizon * 2 - dist * 3
+        : clearance * 80 + horizon * 4 - dist;
       if (score <= targetScore) continue;
       target = candidate;
       targetScore = score;
@@ -1278,7 +1360,7 @@ function buildPath(width: number, spans: Span[], start: number, end: number, obs
     d += cubicCommand(x, y0, target, y1, chosen.handle);
     x = target;
     y = y1;
-    appendRail(Math.min(end - 8, clearY + 4));
+    if (width >= 1024) appendRail(Math.min(end - 8, clearY + 4));
     if (width < 1024 && !resumeGutter() && firstRailHit(x, y + 8, end, index, curvePad) != null) {
       d = saved.d;
       x = saved.x;
@@ -1728,22 +1810,6 @@ function sampleAtY(samples: PathSample[], targetY: number): PathSample {
   };
 }
 
-function lengthAtY(path: SVGPathElement, targetY: number, total: number) {
-  if (total <= 0) return 0;
-  const start = path.getPointAtLength(0);
-  const finish = path.getPointAtLength(total);
-  if (targetY <= start.y) return 0;
-  if (targetY >= finish.y) return total;
-  let low = 0;
-  let high = total;
-  for (let step = 0; step < 28; step += 1) {
-    const mid = (low + high) / 2;
-    if (path.getPointAtLength(mid).y < targetY) low = mid;
-    else high = mid;
-  }
-  return high;
-}
-
 export function ScrollCurve() {
   const reduce = useReducedMotion();
   const svgRef = useRef<SVGSVGElement>(null);
@@ -1761,6 +1827,8 @@ export function ScrollCurve() {
     let frame = 0;
     let alive = true;
     let building = false;
+    let pathRetries = 0;
+    let hitRetry = 0;
     const pendingImages: HTMLImageElement[] = [];
     const layout = () => {
       if (!alive || building) return;
@@ -1831,18 +1899,23 @@ export function ScrollCurve() {
       const pathNumbers = d.match(/-?\d+(?:\.\d+)?/g) ?? [];
       const pathEnd = Number(pathNumbers[pathNumbers.length - 1]);
       if (!Number.isFinite(pathEnd) || pathEnd > markerBottom + 80) {
-        window.setTimeout(schedule, 160);
+        if (pathRetries < 4) {
+          pathRetries += 1;
+          window.setTimeout(schedule, 160);
+        }
         return;
       }
+      pathRetries = 0;
       let storedHits = 0;
       try {
         storedHits = Number(JSON.parse(sessionStorage.getItem("energon-guide-hits") || "{}").hits || 0);
       } catch {}
       if (storedHits > 0) {
-        setBox((current) => (current.width !== 0 && current.width !== width ? { width: 0, height: 0, view: 0, d: "" } : current));
-        window.setTimeout(schedule, 220);
+        hitRetry += 1;
+        window.setTimeout(schedule, Math.min(1200, 400 + hitRetry * 60));
         return;
       }
+      hitRetry = 0;
       const view = window.innerHeight;
       try {
         sessionStorage.setItem("energon-guide-path", JSON.stringify({ d, width, height, view }));
@@ -1886,81 +1959,66 @@ export function ScrollCurve() {
     });
     const observer = new ResizeObserver(scheduleSoon);
     observer.observe(document.body);
+    const onToggle = () => scheduleSoon();
+    document.addEventListener("toggle", onToggle, true);
     const follow = window.setInterval(() => {
       if (!alive || building) return;
+      const width = document.documentElement.clientWidth;
       const svg = document.querySelector("svg[data-guide]");
-      if (svg && svg.getAttribute("width") !== String(document.documentElement.clientWidth)) {
+      if (!svg || svg.getAttribute("width") !== String(width)) {
         schedule();
         return;
       }
-      const pathNode = document.querySelector("svg[data-guide] path[stroke='url(#energon-guide)']");
-      if (!(pathNode instanceof SVGPathElement)) {
+      const path = svg.querySelector("path[stroke='url(#energon-guide)']");
+      if (!(path instanceof SVGPathElement)) {
         schedule();
         return;
       }
-      const total = pathNode.getTotalLength();
-      if (!total) return;
-      const pointNear = (docY: number) => {
-        let best: DOMPoint | null = null;
-        for (let step = 0; step <= 280; step += 1) {
-          const point = pathNode.getPointAtLength((total * step) / 280);
-          if (!best || Math.abs(point.y - docY) < Math.abs(best.y - docY)) best = point;
+      const movers = Array.from(document.querySelectorAll<HTMLElement>(".cluster-node, .orbit-chip, .portfolio-card"));
+      const scroll = window.scrollY;
+      const view = window.innerHeight;
+      const pointAtY = (targetY: number) => {
+        const length = path.getTotalLength();
+        let low = 0;
+        let high = length;
+        for (let step = 0; step < 18; step += 1) {
+          const mid = (low + high) / 2;
+          if (path.getPointAtLength(mid).y < targetY) low = mid;
+          else high = mid;
         }
-        return best;
+        return path.getPointAtLength((low + high) / 2);
       };
-      const orbitHit = Array.from(document.querySelectorAll<HTMLElement>(".cluster-node")).some((node) => {
+      const hit = movers.some((node) => {
         const rect = node.getBoundingClientRect();
-        if (rect.width < 8 || rect.bottom < 0 || rect.top > window.innerHeight) return false;
-        const top = rect.top + window.scrollY;
-        const bottom = rect.bottom + window.scrollY;
-        const point = pointNear((top + bottom) / 2);
-        return Boolean(point && point.x >= rect.left - 8 && point.x <= rect.right + 8 && point.y >= top - 8 && point.y <= bottom + 8);
+        if (rect.bottom < -20 || rect.top > view + 20 || rect.width < 8) return false;
+        try {
+          const pad = 10;
+          for (const viewY of [rect.top + 4, rect.top + rect.height / 2, rect.bottom - 4]) {
+            const point = pointAtY(viewY + scroll);
+            if (
+              point.x >= rect.left - pad
+              && point.x <= rect.right + pad
+              && point.y >= rect.top + scroll - pad
+              && point.y <= rect.bottom + scroll + pad
+            ) return true;
+          }
+        } catch {}
+        return false;
       });
-      if (orbitHit) {
-        schedule();
-        return;
-      }
-      const cards = Array.from(document.querySelectorAll<HTMLElement>(".portfolio-card"));
-      const visibleCards = cards
-        .map((card) => card.getBoundingClientRect())
-        .filter((rect) => rect.width > 8 && rect.right > -40 && rect.left < window.innerWidth + 40)
-        .sort((a, b) => a.left - b.left);
-      if (visibleCards.length === 0) return;
-      const midY = visibleCards[0].top + window.scrollY + visibleCards[0].height * 0.55;
-      const best = pointNear(midY);
-      if (!best) return;
-      const covered = visibleCards.some((rect) => {
-        const top = rect.top + window.scrollY;
-        const bottom = rect.bottom + window.scrollY;
-        return best.x >= rect.left - 10 && best.x <= rect.right + 10 && midY >= top && midY <= bottom;
-      });
-      let gapCenter: number | null = null;
-      let gapDrift = Infinity;
-      for (let index = 0; index < visibleCards.length - 1; index += 1) {
-        const gapLeft = visibleCards[index].right;
-        const gapRight = visibleCards[index + 1].left;
-        if (gapRight - gapLeft < 18) continue;
-        const mid = (gapLeft + gapRight) / 2;
-        const drift = Math.abs(mid - best.x);
-        if (drift < gapDrift) {
-          gapDrift = drift;
-          gapCenter = mid;
-        }
-      }
-      const ridingGap = gapCenter != null && gapDrift < 36;
-      if (covered || (ridingGap && gapDrift > 2.5)) schedule();
-    }, 60);
+      if (hit) schedule();
+    }, 280);
     return () => {
       alive = false;
       cancelAnimationFrame(frame);
+      window.clearInterval(follow);
       window.clearTimeout(late);
       window.clearTimeout(later);
       window.clearTimeout(settled);
       window.clearTimeout(settle);
-      window.clearInterval(follow);
       window.removeEventListener("resize", scheduleSoon);
       window.visualViewport?.removeEventListener("resize", scheduleSoon);
       window.removeEventListener("load", schedule);
+      document.removeEventListener("toggle", onToggle, true);
       pendingImages.forEach((image) => image.removeEventListener("load", scheduleSoon));
       observer.disconnect();
     };
@@ -2031,8 +2089,10 @@ export function ScrollCurve() {
         tipY = point.y;
         const scene = sceneRef.current;
         if (scene) scene.setAttribute("transform", `translate(0 ${-scroll})`);
-        path.setAttribute("d", box.d);
-        const drawn = reduce || scroll >= limit - 0.5 ? liveLength : lengthAtY(path, point.y, liveLength);
+        const sampleTotal = liveSamples[liveSamples.length - 1]?.len || liveLength;
+        const drawn = reduce || scroll >= limit - 0.5
+          ? liveLength
+          : Math.max(0, Math.min(liveLength, (point.len / Math.max(sampleTotal, 0.001)) * liveLength));
         path.style.strokeDasharray = `${drawn} ${liveLength}`;
         path.style.strokeDashoffset = "0";
 
@@ -2055,8 +2115,7 @@ export function ScrollCurve() {
         circle.classList.toggle("is-lit", lit);
         if (lit && !wasLit && !reduce) {
           circle.classList.remove("is-pulse");
-          void circle.getBoundingClientRect();
-          circle.classList.add("is-pulse");
+          requestAnimationFrame(() => circle.classList.add("is-pulse"));
         }
         if (!lit) circle.classList.remove("is-pulse");
       });

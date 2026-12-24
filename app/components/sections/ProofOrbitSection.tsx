@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Image from "next/image";
 import { useLanguage } from "@/app/contexts/LanguageContext";
 import { SectionShell } from "@/app/components/layout/SectionShell";
@@ -29,6 +29,8 @@ export function ProofOrbitSection() {
   const [paused, setPaused] = useState(false);
   const [active, setActive] = useState<string | null>(null);
   const [entered, setEntered] = useState(false);
+  const [live, setLive] = useState(false);
+  const stageRef = useRef<HTMLDivElement>(null);
   const current = ORBIT_ITEMS.find((item) => item.key === active) ?? null;
 
   useScrollClock(() => {
@@ -38,6 +40,17 @@ export function ProofOrbitSection() {
     const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     if (reduce || section.getBoundingClientRect().top <= window.innerHeight * 0.85) setEntered(true);
   });
+
+  useEffect(() => {
+    const node = stageRef.current;
+    if (!node) return;
+    const observer = new IntersectionObserver(
+      ([entry]) => setLive(Boolean(entry?.isIntersecting)),
+      { rootMargin: "80px" }
+    );
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, []);
 
   return (
     <SectionShell id="destaques" labelledBy="destaques-heading" className="overflow-x-clip">
@@ -50,7 +63,7 @@ export function ProofOrbitSection() {
         </p>
       </div>
 
-      <div className="relative mx-auto mt-5 aspect-square w-full max-w-[22rem] overflow-visible sm:max-w-[28rem] lg:mt-2 lg:max-w-[40rem]">
+      <div ref={stageRef} className={`orbit-stage relative mx-auto mt-5 aspect-square w-full max-w-[22rem] overflow-visible pb-10 sm:max-w-[28rem] lg:mt-2 lg:max-w-[40rem] ${live ? "is-live" : ""}`}>
         <div className="absolute left-1/2 top-1/2 z-20 h-[8.5rem] w-[8.5rem] -translate-x-1/2 -translate-y-1/2 sm:h-44 sm:w-44 lg:h-60 lg:w-60">
           <span className="absolute inset-[-18%] rounded-full bg-[linear-gradient(135deg,#22d3ee,#2563eb_50%,#7c3aed)] opacity-55 blur-2xl" aria-hidden />
           <Image src="/brand/energon-e-3d-hero.webp" alt="" width={360} height={360} className="relative h-full w-full object-contain" />
@@ -98,12 +111,15 @@ export function ProofOrbitSection() {
                 setActive(null);
               }}
             >
+              <span className="orbit-label pointer-events-none absolute left-1/2 top-[calc(100%+0.35rem)] z-10 w-max max-w-[7.5rem] -translate-x-1/2 text-center text-[11px] font-medium leading-tight text-[#0b1220] sm:text-[12px]">
+                {orbitLabel(item, t)}
+              </span>
               <span
                 className="orbit-float block h-full w-full"
                 style={{
                   animationDelay: `${index * 0.37}s`,
                   animationDuration: `${5.2 + (index % 4) * 0.45}s`,
-                  animationPlayState: paused ? "paused" : "running",
+                  animationPlayState: paused || !live ? "paused" : "running",
                 }}
               >
                 <span
@@ -118,7 +134,7 @@ export function ProofOrbitSection() {
           );
         })}
       </div>
-      <p className="mx-auto mt-4 min-h-6 text-center text-[15px] text-[#2563eb]" aria-live="polite">
+      <p className="sr-only" aria-live="polite">
         {current ? orbitLabel(current, t) : ""}
       </p>
     </SectionShell>

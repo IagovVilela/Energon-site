@@ -7,6 +7,7 @@ import { SectionTransition } from "@/app/components/animations/SectionTransition
 import { SectionHeader, SectionShell } from "@/app/components/layout/SectionShell";
 import { PROJECT_SHOTS, SEGMENT_SHOTS } from "@/lib/energon-shots";
 import { SEGMENT_HREF, SERVICE_HREF } from "@/lib/environments";
+import { subscribeRaf } from "@/lib/raf-hub";
 
 interface Project {
   id: string;
@@ -60,7 +61,7 @@ export function PortfolioSection({ initialProjects = [] }: { initialProjects: Pr
     {
       key: "barber",
       title: t("house.barber.title"),
-      category: language === "pt" ? "Barbearias" : "Barbers",
+      category: t("house.signature"),
       image: PROJECT_SHOTS.barber,
       href: SERVICE_HREF.barber,
       house: true,
@@ -71,7 +72,7 @@ export function PortfolioSection({ initialProjects = [] }: { initialProjects: Pr
     {
       key: "barber-booking",
       title: language === "pt" ? "Agendamento BARBERNEGON" : "BARBERNEGON booking",
-      category: language === "pt" ? "Barbearias" : "Barbers",
+      category: t("house.signature"),
       image: SEGMENT_SHOTS.barber.src,
       href: SERVICE_HREF.barber,
       house: true,
@@ -82,7 +83,7 @@ export function PortfolioSection({ initialProjects = [] }: { initialProjects: Pr
     {
       key: "clinic",
       title: t("house.clinic.title"),
-      category: language === "pt" ? "Clínicas" : "Clinics",
+      category: t("house.signature"),
       image: PROJECT_SHOTS.clinic,
       href: SERVICE_HREF.clinic,
       house: true,
@@ -93,7 +94,7 @@ export function PortfolioSection({ initialProjects = [] }: { initialProjects: Pr
     {
       key: "pages",
       title: t("house.pages.title"),
-      category: language === "pt" ? "Páginas" : "Pages",
+      category: t("house.signature"),
       image: PROJECT_SHOTS.pages,
       href: SERVICE_HREF.pages,
       house: true,
@@ -104,7 +105,7 @@ export function PortfolioSection({ initialProjects = [] }: { initialProjects: Pr
     {
       key: "learn",
       title: t("house.learn.title"),
-      category: language === "pt" ? "Educação" : "Education",
+      category: t("house.signature"),
       image: PROJECT_SHOTS.learn,
       href: SERVICE_HREF.learn,
       house: true,
@@ -115,7 +116,7 @@ export function PortfolioSection({ initialProjects = [] }: { initialProjects: Pr
     {
       key: "enterprise",
       title: t("house.enterprise.title"),
-      category: language === "pt" ? "Empresas" : "Enterprise",
+      category: t("house.signature"),
       image: PROJECT_SHOTS.enterprise,
       href: SERVICE_HREF.enterprise,
       house: true,
@@ -126,7 +127,7 @@ export function PortfolioSection({ initialProjects = [] }: { initialProjects: Pr
     {
       key: "gringo",
       title: t("house.gringo.title"),
-      category: language === "pt" ? "Plataforma" : "Platform",
+      category: t("house.signature"),
       image: PROJECT_SHOTS.gringo,
       href: SERVICE_HREF.gringo,
       house: true,
@@ -137,7 +138,7 @@ export function PortfolioSection({ initialProjects = [] }: { initialProjects: Pr
     {
       key: "custom",
       title: t("house.custom.title"),
-      category: language === "pt" ? "Sistemas" : "Systems",
+      category: t("house.signature"),
       image: PROJECT_SHOTS.custom,
       href: SERVICE_HREF.custom,
       house: true,
@@ -148,7 +149,7 @@ export function PortfolioSection({ initialProjects = [] }: { initialProjects: Pr
     {
       key: "segment-clinic",
       title: t("segments.clinic.title"),
-      category: language === "pt" ? "Clínicas" : "Clinics",
+      category: t("segments.clinic.title"),
       image: SEGMENT_SHOTS.clinic.src,
       href: SEGMENT_HREF.clinic,
       house: false,
@@ -264,9 +265,11 @@ export function PortfolioSection({ initialProjects = [] }: { initialProjects: Pr
     const observer = new ResizeObserver(measure);
     observer.observe(group);
 
-    let frame = 0;
     let last = performance.now();
+    let visible = false;
+    let stopRaf: (() => void) | null = null;
     const tick = (now: number) => {
+      if (!visible) return;
       const dt = Math.min(0.048, (now - last) / 1000);
       last = now;
       const mobile = window.innerWidth < 768;
@@ -275,12 +278,24 @@ export function PortfolioSection({ initialProjects = [] }: { initialProjects: Pr
         offsetRef.current = wrapOffset(offsetRef.current - speed * dt, loopRef.current);
       }
       track.style.transform = `translate3d(${offsetRef.current}px, 0, 0)`;
-      frame = requestAnimationFrame(tick);
     };
-    frame = requestAnimationFrame(tick);
+    const view = new IntersectionObserver(([entry]) => {
+      visible = Boolean(entry?.isIntersecting);
+      track.style.willChange = visible ? "transform" : "auto";
+      if (visible && !stopRaf) {
+        last = performance.now();
+        stopRaf = subscribeRaf(tick);
+      }
+      if (!visible && stopRaf) {
+        stopRaf();
+        stopRaf = null;
+      }
+    }, { rootMargin: "80px" });
+    if (viewportRef.current) view.observe(viewportRef.current);
     return () => {
-      cancelAnimationFrame(frame);
+      stopRaf?.();
       observer.disconnect();
+      view.disconnect();
     };
   }, [enhanced, reduceMotion, settled, items.length]);
 
@@ -346,8 +361,7 @@ export function PortfolioSection({ initialProjects = [] }: { initialProjects: Pr
             sizes="(min-width: 1024px) 33rem, (min-width: 768px) 46vw, 82vw"
           />
         </span>
-        <span className="portfolio-card-copy">
-          <span className="portfolio-card-category">{item.category}</span>
+          <span className="portfolio-card-copy">
           <span className="portfolio-card-title">{item.title}</span>
           {item.house ? <span className="portfolio-card-signature">{t("house.signature")}</span> : null}
         </span>

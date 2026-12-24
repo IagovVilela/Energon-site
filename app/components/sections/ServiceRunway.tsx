@@ -21,7 +21,7 @@ export function ServiceRunway() {
   const { t } = useLanguage();
   const reduce = useReducedMotion();
   const rowRefs = useRef<Array<HTMLAnchorElement | null>>([]);
-  const hovering = useRef(false);
+  const lastScrollAt = useRef(0);
   const [active, setActive] = useState(0);
   const [ready, setReady] = useState(false);
 
@@ -35,7 +35,7 @@ export function ServiceRunway() {
   }, []);
 
   useScrollClock(() => {
-    if (hovering.current) return;
+    lastScrollAt.current = performance.now();
     const line = window.innerHeight * 0.5;
     let next = 0;
     let best = Number.POSITIVE_INFINITY;
@@ -49,15 +49,7 @@ export function ServiceRunway() {
         next = index;
       }
     });
-    setActive((current) => {
-      if (next === current) return current;
-      const currentRow = rowRefs.current[current];
-      if (!currentRow) return next;
-      const box = currentRow.getBoundingClientRect();
-      const currentDistance = Math.abs((box.top + box.bottom) / 2 - line);
-      if (currentDistance < best + 72) return current;
-      return next;
-    });
+    setActive((current) => (current === next ? current : next));
   });
 
   const collapse = ready && !reduce;
@@ -73,12 +65,7 @@ export function ServiceRunway() {
         </p>
       </div>
 
-      <div
-        className="border-t border-[#c7d5e8]"
-        onMouseLeave={() => {
-          hovering.current = false;
-        }}
-      >
+      <div className="border-t border-[#c7d5e8]">
         {SEGMENTS.map((segment, index) => {
           const selected = index === active;
           const open = !collapse || index === active;
@@ -101,7 +88,7 @@ export function ServiceRunway() {
                 }
               }}
               onMouseEnter={() => {
-                hovering.current = true;
+                if (performance.now() - lastScrollAt.current < 140) return;
                 setActive(index);
               }}
               onFocus={() => setActive(index)}
@@ -129,20 +116,15 @@ export function ServiceRunway() {
                 <span className={`block font-display text-[26px] font-medium leading-none sm:text-[34px] lg:text-[40px] ${selected || !collapse ? "text-[#0b1220]" : "text-[#6d829c]"}`}>
                   {t(`segments.${segment.key}.title`)}
                 </span>
-                <span
-                  className={`grid ${open ? "mt-2 grid-rows-[1fr] opacity-100" : "grid-rows-[0fr] opacity-0"}`}
-                  style={{
-                    transition: reduce ? "none" : "grid-template-rows 0.2s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.16s linear",
-                  }}
-                >
-                  <span className="overflow-hidden">
+                {open ? (
+                  <span className="mt-2 block">
                     <span className="block max-w-xl text-[15px] font-light leading-[1.5] text-[var(--copy)] sm:text-[16px]">
                       {t(`segments.${segment.key}.line`)}
                     </span>
                     <span className="mt-1 block text-[14px] text-[#2563eb]">{t(`segments.${segment.key}.service`)}</span>
                     <span className="mt-1 block text-[13px] text-[#2563eb]">{t("house.signature")}</span>
                   </span>
-                </span>
+                ) : null}
               </span>
               <ArrowRight
                 className={`h-7 w-10 sm:h-8 sm:w-14 ${selected ? "text-[#2563eb]" : "text-[#6d829c]"}`}

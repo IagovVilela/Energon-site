@@ -27,7 +27,7 @@ export function HeroSection({ config }: HeroSectionProps) {
   const lines = [t("hero.title.part1"), t("hero.title.part2"), t("hero.title.part3")];
 
   return (
-    <section className="hero-sides relative overflow-x-clip overflow-y-visible">
+    <section className="hero-sides is-live relative overflow-x-clip overflow-y-visible">
       <HeroField />
 
       <div className="relative mx-auto flex min-h-[100svh] max-w-[90rem] flex-col pb-10 pt-24 lg:block lg:h-svh lg:min-h-[40rem] lg:pb-0 lg:pt-0">

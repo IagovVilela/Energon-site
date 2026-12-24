@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef } from "react";
+import { subscribeRaf } from "@/lib/raf-hub";
 
 type Dot = {
   x: number;
@@ -22,11 +23,10 @@ export function CloseField() {
     if (!context) return;
 
     const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    let frame = 0;
+    let stopRaf: (() => void) | null = null;
     let dots: Dot[] = [];
     let width = 0;
     let height = 0;
-    let visible = true;
 
     const resize = () => {
       const parent = canvas.parentElement;
@@ -59,7 +59,7 @@ export function CloseField() {
           : `rgba(37, 99, 235, ${dot.alpha * 0.55})`;
         context.arc(dot.x, dot.y, dot.r, 0, Math.PI * 2);
         context.fill();
-        if (!reduce && visible) {
+        if (!reduce) {
           dot.x += dot.vx;
           dot.y += dot.vy;
           if (dot.x < -4) dot.x = width + 4;
@@ -68,15 +68,20 @@ export function CloseField() {
           if (dot.y > height + 4) dot.y = -4;
         }
       }
-      if (!reduce && visible) frame = requestAnimationFrame(draw);
+    };
+
+    const start = () => {
+      if (reduce || stopRaf) return;
+      stopRaf = subscribeRaf(() => draw());
+    };
+    const stop = () => {
+      stopRaf?.();
+      stopRaf = null;
     };
 
     const observer = new IntersectionObserver(([entry]) => {
-      visible = entry.isIntersecting;
-      if (visible && !reduce) {
-        cancelAnimationFrame(frame);
-        frame = requestAnimationFrame(draw);
-      }
+      if (entry?.isIntersecting) start();
+      else stop();
     });
 
     resize();
@@ -84,7 +89,7 @@ export function CloseField() {
     observer.observe(canvas);
     window.addEventListener("resize", resize);
     return () => {
-      cancelAnimationFrame(frame);
+      stop();
       observer.disconnect();
       window.removeEventListener("resize", resize);
     };

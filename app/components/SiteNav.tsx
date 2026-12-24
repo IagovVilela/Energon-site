@@ -333,6 +333,7 @@ export function SiteNav(_props: { previewImage?: string | null }) {
         <div
           className={cn(
             "nav-glass relative z-50 mx-auto max-w-[88.75rem]",
+            !pastHero && "is-dark",
             menuPhase === "open" && "is-open",
             menuPhase === "closing" && "is-collapsing"
           )}

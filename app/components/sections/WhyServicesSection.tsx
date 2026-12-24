@@ -8,7 +8,7 @@ import { HOUSE_SHOTS } from "@/lib/energon-shots";
 
 const BARBER_SHOT = HOUSE_SHOTS.barber.desktop;
 const CLINIC_SHOT = HOUSE_SHOTS.clinic.desktop;
-const IAGO_SHOT = "/images/energon/fotos/iago.jpg";
+const CUSTOM_SHOT = HOUSE_SHOTS.custom.desktop;
 
 const SERVICE_FRAMES = [
   { key: "barber", src: HOUSE_SHOTS.barber.desktop, title: "house.barber.title" },
@@ -17,7 +17,7 @@ const SERVICE_FRAMES = [
   { key: "learn", src: HOUSE_SHOTS.learn.desktop, title: "house.learn.title" },
 ] as const;
 
-const PRELOAD = [BARBER_SHOT, CLINIC_SHOT, IAGO_SHOT, ...SERVICE_FRAMES.map((frame) => frame.src)];
+const PRELOAD = [BARBER_SHOT, CLINIC_SHOT, CUSTOM_SHOT, ...SERVICE_FRAMES.map((frame) => frame.src)];
 
 type WhyKey = "clients" | "calm" | "grow" | "idea";
 
@@ -67,9 +67,9 @@ function WhyVisual({ itemKey, active }: { itemKey: WhyKey; active: boolean }) {
       return (
         // eslint-disable-next-line @next/next/no-img-element
         <img
-          src={IAGO_SHOT}
-          alt={active ? "Iago Vilela" : ""}
-          className="h-full w-full object-cover object-[center_18%]"
+          src={CUSTOM_SHOT}
+          alt={active ? t("house.custom.title") : ""}
+          className="h-full w-full object-cover object-center"
         />
       );
     default: {
@@ -133,14 +133,7 @@ export function WhyServicesSection() {
 
     if (!Number.isFinite(best)) return;
 
-    setActive((current) => {
-      if (next === current) return current;
-      const currentRow = rowRefs.current[current];
-      if (!currentRow || titleCovered(currentRow)) return next;
-      const currentDistance = Math.abs(rowAnchor(currentRow) - line);
-      if (currentDistance < best + 64) return current;
-      return next;
-    });
+    setActive((current) => (current === next ? current : next));
   });
 
   const scrub = ready && !reduce;
@@ -190,24 +183,7 @@ export function WhyServicesSection() {
             className="relative mx-auto aspect-[4/3] w-full overflow-hidden rounded-[28px] bg-[#eef3fa] shadow-[0_24px_50px_-32px_rgba(37,99,235,0.35)] lg:max-h-[min(68vh,38rem)]"
             data-why-card={current.key}
           >
-            {ITEMS.map((item) => {
-              const selected = item.key === current.key;
-              return (
-                <div
-                  key={item.key}
-                  className="absolute inset-0"
-                  aria-hidden={!selected}
-                  style={{
-                    opacity: selected ? 1 : 0,
-                    transform: selected ? "scale(1)" : "scale(1.025)",
-                    transition: selected ? "transform 220ms cubic-bezier(0.22, 1, 0.36, 1)" : "none",
-                    zIndex: selected ? 2 : 1,
-                  }}
-                >
-                  <WhyVisual itemKey={item.key} active={selected} />
-                </div>
-              );
-            })}
+            <WhyVisual itemKey={current.key} active />
           </div>
         </div>
 

@@ -9,6 +9,7 @@ import { SERVICE_LOGOS } from "@/lib/energon-shots";
 import { HOUSE_SERVICES, SERVICE_HREF } from "@/lib/environments";
 import { SwapFrame } from "@/app/components/SwapFrame";
 import { useScrollClock } from "@/app/hooks/useScrollClock";
+import { subscribeRaf } from "@/lib/raf-hub";
 
 const CLUSTER_STYLE = {
   pages: { logo: SERVICE_LOGOS.pages, glow: "#22d3ee", tone: "light" as const },
@@ -17,13 +18,14 @@ const CLUSTER_STYLE = {
   learn: { logo: SERVICE_LOGOS.learn, glow: "#7c3aed", tone: "light" as const },
   enterprise: { logo: SERVICE_LOGOS.enterprise, glow: "#58cc02", tone: "light" as const },
   gringo: { logo: SERVICE_LOGOS.gringo, glow: "#22d3ee", tone: "light" as const },
+  custom: { logo: SERVICE_LOGOS.custom, glow: "#2563eb", tone: "navy" as const },
 } as const;
 
-const NODES = HOUSE_SERVICES.filter((item) => item.key !== "custom").map((item) => ({
+const NODES = HOUSE_SERVICES.map((item) => ({
   key: item.key,
   title: item.title,
   line: item.short,
-  ...CLUSTER_STYLE[item.key as keyof typeof CLUSTER_STYLE],
+  ...CLUSTER_STYLE[item.key],
 }));
 
 const ORBIT_STEP = 360 / NODES.length;
@@ -36,6 +38,7 @@ export function ServiceClusterSection() {
   const pausedRef = useRef(false);
   const [active, setActive] = useState<(typeof NODES)[number]["key"] | null>(null);
   const [entered, setEntered] = useState(false);
+  const [live, setLive] = useState(false);
   const current = NODES.find((node) => node.key === active) ?? null;
 
   useScrollClock(() => {
@@ -51,42 +54,47 @@ export function ServiceClusterSection() {
 
   useEffect(() => {
     if (reduce) return;
-    let frame = 0;
     let last = performance.now();
     let visible = false;
+    let stopRaf: (() => void) | null = null;
     const nodes = NODES.map((node) => stageRef.current?.querySelector<HTMLElement>(`[data-cluster="${node.key}"]`) ?? null);
     const tick = (now: number) => {
-      if (!visible) {
-        frame = 0;
-        return;
-      }
+      if (!visible) return;
       const delta = Math.min(48, now - last);
       last = now;
       if (!pausedRef.current) angleRef.current += delta * 0.012;
       const stage = stageRef.current;
-      if (stage) {
-        NODES.forEach((node, index) => {
-          const el = nodes[index];
-          if (!el) return;
-          const angle = ((angleRef.current + index * ORBIT_STEP) * Math.PI) / 180;
-          const radius = stage.clientWidth < 640 ? 46 : 44;
-          el.style.left = `${50 + Math.cos(angle) * radius}%`;
-          el.style.top = `${50 + Math.sin(angle) * radius}%`;
-        });
-      }
-      frame = requestAnimationFrame(tick);
+      if (!stage) return;
+      const radius = stage.clientWidth < 640 ? 46 : 44;
+      const width = stage.clientWidth;
+      const height = stage.clientHeight;
+      NODES.forEach((node, index) => {
+        const el = nodes[index];
+        if (!el) return;
+        const angle = ((angleRef.current + index * ORBIT_STEP) * Math.PI) / 180;
+        const x = (Math.cos(angle) * radius * width) / 100;
+        const y = (Math.sin(angle) * radius * height) / 100;
+        el.style.left = "50%";
+        el.style.top = "50%";
+        el.style.transform = `translate(-50%, -50%) translate(${x}px, ${y}px)`;
+      });
     };
     const observer = new IntersectionObserver(([entry]) => {
-      visible = entry.isIntersecting;
-      if (visible && !frame) {
+      visible = Boolean(entry?.isIntersecting);
+      setLive(visible);
+      if (visible && !stopRaf) {
         last = performance.now();
-        frame = requestAnimationFrame(tick);
+        stopRaf = subscribeRaf(tick);
+      }
+      if (!visible && stopRaf) {
+        stopRaf();
+        stopRaf = null;
       }
     }, { rootMargin: "120px" });
     if (stageRef.current) observer.observe(stageRef.current);
     return () => {
       observer.disconnect();
-      cancelAnimationFrame(frame);
+      stopRaf?.();
     };
   }, [reduce]);
 
@@ -94,7 +102,7 @@ export function ServiceClusterSection() {
     <SectionShell id="ecossistema-servicos" labelledBy="cluster-heading" className="overflow-x-clip pb-36 lg:pb-0">
       <div
         ref={stageRef}
-        className="relative mx-auto aspect-square w-full max-w-[26rem] sm:max-w-[34rem] lg:max-w-[36rem]"
+        className={`cluster-stage relative mx-auto aspect-square w-full max-w-[26rem] sm:max-w-[34rem] lg:max-w-[36rem] ${live ? "is-live" : ""}`}
       >
         <svg className="pointer-events-none absolute inset-0 h-full w-full" viewBox="0 0 400 400" fill="none" aria-hidden>
           <circle cx="200" cy="200" r="148" stroke="rgba(37,99,235,0.34)" strokeWidth="1.15" strokeDasharray="3 8" />
